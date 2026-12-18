@@ -1,6 +1,6 @@
 # Role-based access control (RBAC) matrix
 
-RBAC means permissions are granted to **roles**, and users get permissions by holding a role. The API checks a **permission** (for example `repair:approve`), never a role name, so changing what a role may do means editing one table in `packages/shared`, not hunting through route handlers.
+RBAC means permissions are granted to **roles**, and users get permissions by holding a role. The API checks a **permission** (for example `repair:approve`), never a role name, so changing what a role may do means editing one table in [`packages/shared/src/access.ts`](../../packages/shared/src/access.ts), not hunting through route handlers. That file is the source of truth; its tests check it against this page.
 
 A permission answers *"may this role do this kind of action?"*. **Scope** (see [multi-tenancy](multi-tenancy.md)) answers *"on which records?"*. Both checks must pass.
 

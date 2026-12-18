@@ -49,6 +49,27 @@ Isolation is **enforced on the server, by default, in one place**. It must never
 5. **Private data is owner-only.** Calendar notes are filtered by `userId` only; no role, including property manager, can read them.
 6. **Tests prove it.** Each feature branch adds cross-tenant tests: two organizations and two tenants are seeded, and every endpoint is called with the wrong user to assert it fails.
 
+## In code
+
+| Piece | File | Job |
+| --- | --- | --- |
+| Permission table | `packages/shared/src/access.ts` | which role may do what (shared with the web app) |
+| `resolveScope` | `apps/api/src/modules/access/scope.ts` | turns the active membership into a `Scope`: organization, properties or tenancy |
+| `requirePermission` | `apps/api/src/middleware/authorize.ts` | route guard: checks the permission and attaches the scope to the request |
+| `scopedRepository` | `apps/api/src/modules/access/scoped-repository.ts` | the only way to query tenant data: every filter is combined with the scope using `$and` |
+
+A route therefore looks like this:
+
+```ts
+router.post('/repairs/:id/approve', authenticate, requirePermission('repair:approve'), async (req, res) => {
+  const repairs = scopedRepository(RepairModel, currentScope(req), { property: 'propertyId', tenancy: 'tenancyId' });
+  const repair = await repairs.getById(req.params.id); // 404 if outside the scope
+  // ...
+});
+```
+
+The client chooses the membership a request acts under with the `X-Membership-Id` header (optional when the user has only one). The server checks that the membership belongs to the signed-in user and is active.
+
 ## Account lifecycle: moving out and moving on
 
 The key idea is to separate **who you are** from **where you live**:
