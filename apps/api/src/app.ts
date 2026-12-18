@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -6,6 +7,7 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { meRouter } from './modules/users/me.routes.js';
 import { healthRouter } from './routes/health.js';
 
 /**
@@ -23,10 +25,12 @@ export function createApp() {
   app.use(helmet()); // secure HTTP headers
   app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser()); // fills req.cookies (refresh token)
   app.use(pinoHttp({ logger })); // one log line per request, adds req.log
 
   app.use('/health', healthRouter);
   app.use('/auth', authRouter);
+  app.use('/me', meRouter);
 
   // Further feature routers (properties, billing, ...) are mounted here.
 
