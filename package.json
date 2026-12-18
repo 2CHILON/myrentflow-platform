@@ -5,13 +5,14 @@
   "type": "module",
   "description": "MyRentFlow: a multi-tenant property management platform for tenants, caretakers, landlords and property managers.",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "engines": {
     "node": ">=22.12"
   },
   "scripts": {
+    "postinstall": "npm run build --workspace @myrentflow/shared",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
