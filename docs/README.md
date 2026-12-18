@@ -4,13 +4,15 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 
 | Section | Contents | Status |
 | --- | --- | --- |
-| `product/` | Requirements per role, user stories | Planned (`architecture-docs` branch) |
-| `architecture/` | System overview, multi-tenancy, data model, RBAC matrix | Planned (`architecture-docs` branch) |
-| `architecture/adr/` | Architecture Decision Records | [Started](architecture/adr/) |
+| `product/` | [Requirements per role](product/requirements.md) | Done |
+| `architecture/` | [Overview](architecture/overview.md), [multi-tenancy](architecture/multi-tenancy.md), [data model](architecture/data-model.md), [RBAC matrix](architecture/rbac-matrix.md) | Done |
+| `architecture/adr/` | Architecture Decision Records | Ongoing |
 | `api/` | Endpoint reference (OpenAPI) | Planned (`api-foundation` branch onward) |
 | `guides/` | Local setup, contributing, testing | Planned |
 | `deployment/` | AWS setup, cost budget | Planned (`aws-infra` branch) |
 | `assets/` | Diagrams and screenshots | Collected as we go |
+
+Diagrams are written in [Mermaid](https://mermaid.js.org/), a text format that GitHub renders as images, so they live in git and are reviewed like code.
 
 ## Architecture Decision Records
 
@@ -19,3 +21,5 @@ An ADR is a short note that records one significant decision: the context, the o
 | # | Decision | Status |
 | --- | --- | --- |
 | [0001](architecture/adr/0001-use-a-monorepo.md) | Use a monorepo with npm workspaces | Accepted |
+| [0002](architecture/adr/0002-use-express-for-the-api.md) | Use Express for the API | Accepted |
+| [0003](architecture/adr/0003-shared-database-with-scoped-access.md) | Shared database with server-enforced scoped access | Accepted |
