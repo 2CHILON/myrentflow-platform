@@ -1,0 +1,18 @@
+# Store all text files with LF line endings in the repository,
+# so Windows, macOS and Linux contributors (and CI) see identical files.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch line endings or try to diff them
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.glb binary
+*.gltf binary
