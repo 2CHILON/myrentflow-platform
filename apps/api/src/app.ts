@@ -5,6 +5,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './routes/health.js';
 
 /**
@@ -25,8 +26,9 @@ export function createApp() {
   app.use(pinoHttp({ logger })); // one log line per request, adds req.log
 
   app.use('/health', healthRouter);
+  app.use('/auth', authRouter);
 
-  // Feature routers (auth, properties, ...) are mounted here in later branches.
+  // Further feature routers (properties, billing, ...) are mounted here.
 
   app.use(notFoundHandler);
   app.use(errorHandler); // must be last
