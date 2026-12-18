@@ -129,8 +129,29 @@ Ends the current session and clears the cookie. **204**, even if there was no se
 
 Requires `Authorization: Bearer <accessToken>`.
 
-**200** `{ "user": { "id", "email", "name", "phone", "emailVerified" } }`
+**200**
+
+```json
+{
+  "user": { "id": "...", "email": "amina@example.com", "name": "Amina Otieno", "phone": null, "emailVerified": true },
+  "memberships": [
+    { "id": "...", "role": "tenant", "organization": { "id": "...", "name": "Acme Homes" } }
+  ]
+}
+```
+
+An empty `memberships` list means the user has no home or workspace yet ("No home yet").
 **401** `UNAUTHORIZED` (missing or invalid token), `TOKEN_EXPIRED` (refresh and retry), or `SESSION_EXPIRED` (log in again).
+
+## Choosing a membership: `X-Membership-Id`
+
+Routes that touch organization data act under one membership. Send its id from `GET /me` in the `X-Membership-Id` header. It can be left out when the user has exactly one active membership.
+
+| Response | Meaning |
+| --- | --- |
+| **400 `MEMBERSHIP_REQUIRED`** | several memberships and no header |
+| **403 `NO_MEMBERSHIP`** | the user has no active membership |
+| **403 `FORBIDDEN`** | unknown membership, or the role lacks the permission |
 
 ## One-time codes
 
