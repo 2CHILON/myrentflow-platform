@@ -1,0 +1,22 @@
+{
+  "name": "myrentflow-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MyRentFlow: a multi-tenant property management platform for tenants, caretakers, landlords and property managers.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2CHILON/myrentflow-platform.git"
+  }
+}
