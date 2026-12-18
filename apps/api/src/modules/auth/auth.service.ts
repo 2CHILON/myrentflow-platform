@@ -3,6 +3,7 @@ import { mailer } from '../../lib/mailer.js';
 import { hashPassword } from '../../lib/password.js';
 import { UserModel } from '../users/user.model.js';
 import { CODE_TTL_MINUTES, consumeCode, issueCode } from './auth-code.service.js';
+import { revokeAllSessions } from './session.service.js';
 import type { ResetPasswordInput, SignupInput, VerifyEmailInput } from './auth.schemas.js';
 
 /**
@@ -99,8 +100,9 @@ export async function resetPassword({ email, code, newPassword }: ResetPasswordI
   if (!(await consumeCode(user._id, 'reset_password', code))) throw invalidCode();
 
   user.passwordHash = await hashPassword(newPassword);
-  user.passwordChangedAt = new Date(); // signs out every existing session (login PR)
+  user.passwordChangedAt = new Date(); // access tokens issued before this are rejected
   await user.save();
+  await revokeAllSessions(user._id); // and every refresh token stops working
 
   await mailer.send({
     to: email,

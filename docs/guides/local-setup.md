@@ -36,6 +36,14 @@ cp apps/api/.env.example apps/api/.env
 
 Open `apps/api/.env` and paste your connection string into `MONGODB_URI`, replacing `<user>`, `<password>` and `<cluster>`. The `.env` file is ignored by git, so your password never gets committed.
 
+Then generate a secret for signing login tokens and paste it into `JWT_ACCESS_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Use a different secret in every environment (development, staging, production), and never share it.
+
 The API validates its configuration at startup and stops with a clear message if anything is missing.
 
 ## 4. Run the API
@@ -51,6 +59,8 @@ curl http://localhost:4000/health
 ```
 
 `"status": "ok"` and `"database": "connected"` mean everything works.
+
+Login codes and other emails are printed in this console until email sending is connected.
 
 ## Everyday commands
 

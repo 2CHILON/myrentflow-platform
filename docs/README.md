@@ -7,7 +7,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | `product/` | [Requirements per role](product/requirements.md) | Done |
 | `architecture/` | [Overview](architecture/overview.md), [multi-tenancy](architecture/multi-tenancy.md), [data model](architecture/data-model.md), [RBAC matrix](architecture/rbac-matrix.md) | Done |
 | `architecture/adr/` | Architecture Decision Records | Ongoing |
-| `api/` | Endpoint reference: [auth accounts](api/auth.md) | Started |
+| `api/` | Endpoint reference: [auth](api/auth.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
 | `deployment/` | AWS setup, cost budget | Planned (`aws-infra` branch) |
 | `assets/` | Diagrams and screenshots | Collected as we go |
@@ -24,3 +24,4 @@ An ADR is a short note that records one significant decision: the context, the o
 | [0002](architecture/adr/0002-use-express-for-the-api.md) | Use Express for the API | Accepted |
 | [0003](architecture/adr/0003-shared-database-with-scoped-access.md) | Shared database with server-enforced scoped access | Accepted |
 | [0004](architecture/adr/0004-api-libraries-and-tooling.md) | API libraries and tooling (Mongoose, Zod, Pino, Vitest) | Accepted |
+| [0005](architecture/adr/0005-session-tokens.md) | Short-lived access tokens with rotating refresh tokens | Accepted |

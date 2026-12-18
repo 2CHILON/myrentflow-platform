@@ -1,6 +1,6 @@
-# Auth API: accounts
+# Auth API
 
-Endpoints for creating an account, confirming the email address and resetting a password. Login, MFA and sessions are documented in the next part.
+Endpoints for accounts (signup, email confirmation, password reset) and sessions (login with MFA, refresh, logout). The design behind sessions is in [ADR-0005](../architecture/adr/0005-session-tokens.md).
 
 All requests and responses are JSON. Errors use one shape:
 
@@ -20,7 +20,7 @@ Endpoints that receive only an email address answer **`202 Accepted`** with the 
 
 The real outcome is communicated by email, to the inbox owner only.
 
-## Endpoints
+## Account endpoints
 
 ### `POST /auth/signup`
 
@@ -69,7 +69,68 @@ Creates an account and emails a 6-digit confirmation code.
 **200** `{ "message": "Password changed. Please log in again." }` and a "password changed" email is sent.
 **400 `INVALID_CODE`** otherwise.
 
-Changing the password records `passwordChangedAt`; sessions created before that moment will be rejected once login is in place.
+Changing the password signs the user out everywhere: all refresh tokens are revoked, and access tokens issued before the change are refused.
+
+## Session endpoints
+
+Login is two steps: password, then a 6-digit code emailed to the user (MFA).
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant API
+  C->>API: POST /auth/login (email, password)
+  API-->>C: { mfaRequired: true, mfaTicket } + code by email
+  C->>API: POST /auth/mfa/verify (mfaTicket, code)
+  API-->>C: { accessToken } + refresh cookie
+  C->>API: GET /me (Authorization: Bearer accessToken)
+  Note over C,API: 15 minutes later the access token expires
+  C->>API: POST /auth/refresh (cookie sent automatically)
+  API-->>C: new accessToken + new refresh cookie
+```
+
+### `POST /auth/login`
+
+```json
+{ "email": "amina@example.com", "password": "correct horse battery" }
+```
+
+**200** `{ "mfaRequired": true, "mfaTicket": "<jwt>" }` and a login code is emailed. The ticket is valid for 10 minutes and cannot be used as an access token.
+**401 `INVALID_CREDENTIALS`**: wrong password *or* unknown email (same answer and same response time for both).
+**403 `EMAIL_NOT_VERIFIED`**: correct password, but the email is not confirmed yet.
+
+Users with MFA turned off receive the session response below directly.
+
+### `POST /auth/mfa/verify`
+
+```json
+{ "mfaTicket": "<jwt>", "code": "123456" }
+```
+
+**200** session response:
+
+```json
+{ "accessToken": "<jwt>", "tokenType": "Bearer", "expiresIn": 900 }
+```
+
+plus a `Set-Cookie: mrf_refresh=...; HttpOnly; SameSite=Strict; Path=/auth` header (`Secure` in production).
+**400 `INVALID_CODE`**, **401** for an invalid or expired ticket.
+
+### `POST /auth/refresh`
+
+No body: the browser sends the `mrf_refresh` cookie automatically. Returns a new session response and a **new** cookie; the old refresh token stops working.
+**401 `SESSION_EXPIRED`**: missing, expired, revoked or reused token. Reusing an already-used token revokes the whole session (see ADR-0005).
+
+### `POST /auth/logout`
+
+Ends the current session and clears the cookie. **204**, even if there was no session.
+
+### `GET /me`
+
+Requires `Authorization: Bearer <accessToken>`.
+
+**200** `{ "user": { "id", "email", "name", "phone", "emailVerified" } }`
+**401** `UNAUTHORIZED` (missing or invalid token), `TOKEN_EXPIRED` (refresh and retry), or `SESSION_EXPIRED` (log in again).
 
 ## One-time codes
 
@@ -87,8 +148,8 @@ Per IP address, in a 15-minute window. Exceeding a limit returns **429 `TOO_MANY
 
 | Endpoints | Limit |
 | --- | --- |
-| signup, resend-code, password/forgot | 10 |
-| verify-email, password/reset | 20 |
+| signup, login, resend-code, password/forgot | 10 |
+| verify-email, mfa/verify, password/reset | 20 |
 
 ## Email in development
 

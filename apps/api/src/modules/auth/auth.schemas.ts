@@ -27,6 +27,14 @@ export const emailOnlySchema = z.object({ email });
 
 export const resetPasswordSchema = z.object({ email, code, newPassword: password });
 
+// Login only checks the password is non-empty: length rules apply when it is set,
+// and telling an attacker "too short" would help them.
+export const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
+
+export const mfaVerifySchema = z.object({ mfaTicket: z.string().min(1).max(2000), code });
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
