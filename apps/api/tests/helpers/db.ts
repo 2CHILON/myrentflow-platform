@@ -1,20 +1,17 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, inject } from 'vitest';
 
 /**
- * Gives a test file its own throw-away MongoDB that lives only in memory.
- * Every test starts with empty collections, so tests cannot affect each other.
- * Call once at the top level of a test file.
+ * Gives a test file its own empty database inside the shared in-memory MongoDB
+ * started by tests/global-setup.ts. Collections are emptied after every test,
+ * so tests cannot affect each other. Call once at the top level of a test file.
  */
 export function useTestDatabase(): void {
-  let server: MongoMemoryServer;
-
   beforeAll(async () => {
-    server = await MongoMemoryServer.create();
-    await mongoose.connect(server.getUri());
+    await mongoose.connect(inject('mongoUri'), { dbName: `test-${randomUUID()}` });
     await mongoose.connection.syncIndexes(); // unique and TTL indexes, as in production
-  }, 120_000); // the first run downloads the MongoDB binary
+  });
 
   afterEach(async () => {
     const collections = await mongoose.connection.db!.collections();
@@ -22,7 +19,7 @@ export function useTestDatabase(): void {
   });
 
   afterAll(async () => {
+    await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
-    await server.stop();
   });
 }
