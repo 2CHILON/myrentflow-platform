@@ -27,6 +27,12 @@ jobs:
           node-version: 24
           cache: npm
 
+      # Tests start a throw-away MongoDB; keep its ~70 MB binary between runs.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
