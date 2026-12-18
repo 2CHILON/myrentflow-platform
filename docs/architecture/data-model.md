@@ -42,8 +42,8 @@ erDiagram
 
 | Collection | Key fields | Notes |
 | --- | --- | --- |
-| `properties` | `organizationId`, `name`, `location { address, city, geo }`, `building { floors, unitsPerFloor }`, `images[]`, `model3dKey`, `landlordUserIds[]` | `building` drives the generated 3D model; `images` and `model3dKey` are S3 object keys. |
-| `units` | `organizationId`, `propertyId`, `doorNumber`, `floor`, `position`, `rentAmount`, `serviceCharge`, `depositAmount`, `paymentReference`, `status` (`vacant` / `occupied` / `notice_given`) | Unique on `propertyId + doorNumber`. `floor` and `position` place the unit in the 3D model. |
+| `properties` | `organizationId`, `name`, `location { address, city }`, `building { floors, unitsPerFloor }`, `defaults { rentAmount, depositAmount, serviceCharge }`, `images[] { key, caption }`, `model3dKey` | `building` drives the generated 3D model; `defaults` apply to every unit without its own amount; `images` and `model3dKey` are S3 object keys. Who manages a property is recorded on memberships (`propertyIds`). |
+| `units` | `organizationId`, `propertyId`, `doorNumber`, `floor`, `position`, `rentAmount`, `depositAmount`, `serviceCharge`, `status` (`vacant` / `occupied` / `notice_given`) | Unique on `propertyId + doorNumber`. Amounts are `null` unless the unit overrides the property default. `floor` (0 = ground) and `position` place the unit in the 3D model. |
 | `tenancies` | `organizationId`, `propertyId`, `unitId`, `tenantUserId`, `startDate`, `endDate`, `vacatedAt`, `terms { noticeDays, refundPolicy }`, `status` (`active` / `notice_given` / `vacated` / `refund_processing` / `closed`) | The record that survives after the tenant leaves. |
 | `invitations` | `organizationId`, `email`, `role`, `propertyIds[]`, `unitId`, `tokenHash`, `expiresAt`, `acceptedAt` | Adds a membership to a new or existing user. |
 
@@ -68,6 +68,10 @@ erDiagram
 | `audit_logs` | `organizationId`, `actorUserId`, `action`, `target`, `before`, `after`, `at` | Append-only. |
 
 "Scope fields" means `organizationId`, `propertyId`, `unitId` and `tenancyId`.
+
+## Money
+
+Amounts are stored as **whole numbers** in the organization's currency (`organizations.currency`, default KES). Integers avoid floating-point rounding errors (in JavaScript `0.1 + 0.2` is `0.30000000000000004`). Rents and charges are never hard-coded: each property has defaults and each unit can override them.
 
 ## Why separate collections instead of nesting?
 

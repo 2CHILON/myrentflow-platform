@@ -1,5 +1,6 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { ZodType } from 'zod';
+import { AppError } from '../errors/app-error.js';
 
 /**
  * Validates `req.body` against a Zod schema before the route handler runs.
@@ -12,4 +13,13 @@ export function validateBody(schema: ZodType): RequestHandler {
     req.body = schema.parse(req.body);
     next();
   };
+}
+
+/** A route parameter such as `:propertyId`, guaranteed to be a single string. */
+export function pathParam(req: Request, name: string): string {
+  const value: unknown = req.params[name];
+  if (typeof value !== 'string' || value.length === 0) {
+    throw AppError.badRequest(`Missing path parameter: ${name}`);
+  }
+  return value;
 }

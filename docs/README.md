@@ -7,7 +7,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | `product/` | [Requirements per role](product/requirements.md) | Done |
 | `architecture/` | [Overview](architecture/overview.md), [multi-tenancy](architecture/multi-tenancy.md), [data model](architecture/data-model.md), [RBAC matrix](architecture/rbac-matrix.md) | Done |
 | `architecture/adr/` | Architecture Decision Records | Ongoing |
-| `api/` | Endpoint reference: [auth](api/auth.md) | Started |
+| `api/` | Endpoint reference: [auth](api/auth.md), [properties](api/properties.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
 | `deployment/` | AWS setup, cost budget | Planned (`aws-infra` branch) |
 | `assets/` | Diagrams and screenshots | Collected as we go |
