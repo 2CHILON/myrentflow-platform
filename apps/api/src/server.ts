@@ -1,0 +1,31 @@
+import { createApp } from './app.js';
+import { env } from './config/env.js';
+import { connectToDatabase, disconnectFromDatabase } from './db/mongo.js';
+import { logger } from './lib/logger.js';
+
+async function main() {
+  await connectToDatabase(env.MONGODB_URI);
+
+  const server = createApp().listen(env.PORT, () => {
+    logger.info(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  });
+
+  // Graceful shutdown: stop accepting requests, finish in-flight ones, close the DB.
+  // Hosting platforms send SIGTERM before stopping a container.
+  const shutdown = (signal: string) => {
+    logger.info(`${signal} received, shutting down`);
+    server.close(async () => {
+      await disconnectFromDatabase();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+main().catch((error: unknown) => {
+  logger.fatal({ err: error }, 'API failed to start');
+  process.exit(1);
+});
