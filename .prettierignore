@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+package-lock.json
+
+# Markdown docs are written by hand; tables stay as authored.
+*.md

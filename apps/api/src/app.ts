@@ -1,0 +1,34 @@
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import { env } from './config/env.js';
+import { logger } from './lib/logger.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { healthRouter } from './routes/health.js';
+
+/**
+ * Builds the Express application without starting it. Keeping "build" separate from
+ * "listen" (server.ts) lets tests call the app directly with supertest.
+ *
+ * Middleware runs top to bottom, so the order matters.
+ */
+export function createApp() {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1); // behind one AWS load balancer: use its client IP
+
+  app.use(helmet()); // secure HTTP headers
+  app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(pinoHttp({ logger })); // one log line per request, adds req.log
+
+  app.use('/health', healthRouter);
+
+  // Feature routers (auth, properties, ...) are mounted here in later branches.
+
+  app.use(notFoundHandler);
+  app.use(errorHandler); // must be last
+  return app;
+}
