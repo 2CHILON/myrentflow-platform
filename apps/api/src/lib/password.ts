@@ -24,3 +24,14 @@ export async function verifyPassword(hash: string, plain: string): Promise<boole
     return false; // malformed hash: treat as a failed match, never as a crash
   }
 }
+
+/**
+ * A real hash of a random value, used to spend the same time checking a password
+ * when the email is not registered. Without it, "unknown email" would answer
+ * faster than "wrong password" and reveal which emails have accounts.
+ */
+let dummyHash: Promise<string> | undefined;
+export async function burnPasswordCheck(plain: string): Promise<void> {
+  dummyHash ??= hashPassword(crypto.randomUUID());
+  await verifyPassword(await dummyHash, plain);
+}
