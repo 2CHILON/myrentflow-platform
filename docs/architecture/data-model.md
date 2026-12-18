@@ -1,0 +1,74 @@
+# Data model
+
+MongoDB stores data as documents in collections. This is the planned set of collections; field lists show the important fields, not every one. All documents also have `_id`, `createdAt` and `updatedAt`.
+
+Scope fields (`organizationId`, `propertyId`, `tenancyId`) are explained in [multi-tenancy](multi-tenancy.md).
+
+## Entity relationships
+
+```mermaid
+erDiagram
+  ORGANIZATION ||--o{ PROPERTY : owns
+  ORGANIZATION ||--o{ MEMBERSHIP : grants
+  ORGANIZATION ||--o{ INVITATION : sends
+  USER ||--o{ MEMBERSHIP : holds
+  PROPERTY ||--o{ UNIT : contains
+  UNIT ||--o{ TENANCY : "let through"
+  USER ||--o{ TENANCY : "rents as tenant"
+  TENANCY ||--o{ CHARGE : billed
+  TENANCY ||--o{ PAYMENT : pays
+  PAYMENT ||--|| RECEIPT : produces
+  UNIT ||--o{ METER_READING : measured
+  TENANCY ||--o{ REPAIR_REQUEST : raises
+  REPAIR_REQUEST ||--o{ REPAIR_COMMENT : discussed
+  TENANCY ||--o| MOVE_OUT_REQUEST : ends
+  USER ||--o{ NOTIFICATION : receives
+  USER ||--o{ CALENDAR_NOTE : writes
+```
+
+## Collections
+
+### Identity and access
+
+| Collection | Key fields | Notes |
+| --- | --- | --- |
+| `users` | `email` (unique), `passwordHash`, `name`, `phone`, `emailVerified`, `mfaEnabled`, `status` (`active` / `deleted`) | One per person, independent of organizations; kept when they move out (see [account lifecycle](multi-tenancy.md#account-lifecycle-moving-out-and-moving-on)). |
+| `organizations` | `name`, `country`, `currency` | A management company or independent landlord. |
+| `memberships` | `userId`, `organizationId`, `role`, `propertyIds[]`, `tenancyId`, `status` | Links a user to an organization with a role and scope. `role` is one of `tenant`, `former_tenant`, `caretaker`, `landlord`, `property_manager`. |
+| `auth_codes` | `userId`, `purpose` (`verify_email` / `mfa` / `reset_password`), `codeHash`, `expiresAt` | TTL index deletes codes after expiry. |
+| `refresh_tokens` | `userId`, `tokenHash`, `familyId`, `expiresAt`, `revokedAt` | Supports rotation and reuse detection. |
+
+### Property and occupancy
+
+| Collection | Key fields | Notes |
+| --- | --- | --- |
+| `properties` | `organizationId`, `name`, `location { address, city, geo }`, `building { floors, unitsPerFloor }`, `images[]`, `model3dKey`, `landlordUserIds[]` | `building` drives the generated 3D model; `images` and `model3dKey` are S3 object keys. |
+| `units` | `organizationId`, `propertyId`, `doorNumber`, `floor`, `position`, `rentAmount`, `serviceCharge`, `depositAmount`, `paymentReference`, `status` (`vacant` / `occupied` / `notice_given`) | Unique on `propertyId + doorNumber`. `floor` and `position` place the unit in the 3D model. |
+| `tenancies` | `organizationId`, `propertyId`, `unitId`, `tenantUserId`, `startDate`, `endDate`, `vacatedAt`, `terms { noticeDays, refundPolicy }`, `status` (`active` / `notice_given` / `vacated` / `refund_processing` / `closed`) | The record that survives after the tenant leaves. |
+| `invitations` | `organizationId`, `email`, `role`, `propertyIds[]`, `unitId`, `tokenHash`, `expiresAt`, `acceptedAt` | Adds a membership to a new or existing user. |
+
+### Money
+
+| Collection | Key fields | Notes |
+| --- | --- | --- |
+| `charges` | scope fields, `type` (`rent` / `water` / `electricity` / `garbage` / `service`), `period`, `amount`, `dueDate`, `status` (`unpaid` / `partly_paid` / `paid`) | One per bill line. |
+| `payments` | scope fields, `amount`, `method` (`mpesa` / `bank`), `providerRef` (M-Pesa receipt or bank reference), `status` (`pending` / `confirmed` / `failed`), `confirmedBy`, `chargeIds[]` | M-Pesa payments are confirmed by the Daraja callback; bank payments by staff. |
+| `receipts` | scope fields, `paymentId`, `number` (sequential per organization), `pdfKey` | Immutable once issued. |
+| `meter_readings` | `organizationId`, `propertyId`, `unitId`, `type`, `reading`, `readAt` | Water, electricity and garbage meters. |
+
+### Operations
+
+| Collection | Key fields | Notes |
+| --- | --- | --- |
+| `repair_requests` | scope fields, `title`, `description`, `images[]`, `status` (`open` / `approved` / `in_progress` / `closed`), `cost`, `approvedBy` | Soft-deleted (`deletedAt`) so costs stay in reports. |
+| `repair_comments` | scope fields, `repairRequestId`, `authorUserId`, `body` | Separate collection so threads can grow without limit. |
+| `move_out_requests` | scope fields, `requestedDate`, `deductions[]`, `refundAmount`, `refundMethod` (`mpesa` / `bank`), `refundDestination`, `status` (`requested` / `approved` / `refunded`), `approvedBy` | Approval by landlord or property manager. `refundMethod` defaults to the deposit's payment method; the tenant can change it until the refund is paid. |
+| `notifications` | `userId`, `organizationId`, `type`, `title`, `body`, `link`, `readAt` | Fan-out: one document per recipient. |
+| `calendar_notes` | `userId`, `title`, `body`, `remindAt` | Private: filtered by `userId` only. |
+| `audit_logs` | `organizationId`, `actorUserId`, `action`, `target`, `before`, `after`, `at` | Append-only. |
+
+"Scope fields" means `organizationId`, `propertyId`, `unitId` and `tenancyId`.
+
+## Why separate collections instead of nesting?
+
+MongoDB allows nesting, for example storing comments inside the repair document. We nest only small, bounded data (such as `location` or `terms`). Anything that grows without limit (comments, payments, readings) gets its own collection, because a single MongoDB document is capped at 16 MB and large arrays make every update slower.
