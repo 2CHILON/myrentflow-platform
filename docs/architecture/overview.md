@@ -1,0 +1,97 @@
+# Architecture overview
+
+MyRentFlow is a single API serving several clients. All business rules and all access control live in the API; clients only display what the API returns.
+
+## System diagram
+
+```mermaid
+flowchart TB
+  subgraph Clients
+    WEB[Web app<br/>React + Vite + Tailwind]
+    AND[Android app<br/>Kotlin + Compose<br/><i>later</i>]
+  end
+
+  subgraph AWS
+    API[API<br/>Node.js + TypeScript + Express]
+    S3[(S3<br/>house images, 3D models)]
+    SES[SES<br/>email codes, notifications]
+    CW[CloudWatch<br/>logs and alarms]
+  end
+
+  DB[(MongoDB Atlas<br/>shared cluster)]
+
+  WEB -- HTTPS + JWT --> API
+  AND -- HTTPS + JWT --> API
+  API --> DB
+  API -- pre-signed URLs --> S3
+  WEB -- upload / download via pre-signed URL --> S3
+  API --> SES
+  API --> CW
+```
+
+## Components
+
+| Component | Responsibility |
+| --- | --- |
+| **Web app** (`apps/web`) | Role-specific dashboards. Holds no secrets and makes no access decisions. |
+| **API** (`apps/api`) | Authentication, authorization, business rules, data access. The only component that talks to the database. |
+| **Shared package** (`packages/shared`) | Roles, permissions, request/response types and validation schemas used by both API and web. |
+| **MongoDB Atlas** | Stores all application data in one shared database; every document is scoped to an organization (see [multi-tenancy](multi-tenancy.md)). |
+| **S3** | Stores images and 3D models. Files are uploaded and downloaded directly by the browser using short-lived pre-signed URLs issued by the API, so large files never pass through the API. |
+| **SES** | Sends email confirmation codes, MFA codes and notification emails. |
+| **CloudWatch** | Collects API logs; alarms on error spikes. |
+
+## Request lifecycle
+
+Every API request passes through the same pipeline, in this order:
+
+1. **Authenticate**: verify the JWT access token and load the user.
+2. **Resolve scope**: load the user's memberships to know which organization, properties, units or tenancy they may access.
+3. **Authorize**: check the route's required permission against the user's role (see [RBAC matrix](rbac-matrix.md)).
+4. **Validate**: check the request body and parameters against the shared schema.
+5. **Execute**: run the business logic through scoped data access, which always filters by the resolved scope.
+6. **Audit**: record money- and access-related actions.
+
+## Authentication flow
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant API
+  participant SES
+  U->>API: POST /auth/login (email, password)
+  API->>SES: send 6-digit MFA code
+  API-->>U: 200 { mfaToken }
+  U->>API: POST /auth/mfa (mfaToken, code)
+  API-->>U: 200 { accessToken (15 min), refreshToken (cookie) }
+```
+
+- **Access tokens** are short-lived JWTs sent in the `Authorization` header.
+- **Refresh tokens** are long-lived, stored in an `httpOnly` cookie and rotated on each use so a stolen token can be detected.
+- One-time codes are hashed in the database and expire automatically after 10 minutes.
+
+## Payments
+
+| Method | How it works | Confirmation |
+| --- | --- | --- |
+| M-Pesa | The API asks Safaricom's Daraja API to send an STK Push prompt to the tenant's phone; the tenant enters their PIN. | Automatic: Safaricom calls our callback URL, which creates the payment and receipt. |
+| Bank transfer *(later)* | The tenant pays using their unit's reference. | To be decided when added: staff confirmation or a bank API. |
+
+Payments are only ever marked paid by the server (callback or staff confirmation), never by the client. Payment methods sit behind one common interface, so adding bank transfer later does not change the rest of the system.
+
+**Deposit refunds** go back by the method the deposit was paid with by default (M-Pesa to M-Pesa, bank to bank). The tenant can switch the refund method and destination (phone number or bank account) any time before the refund is paid; M-Pesa refunds use Daraja's B2C (business-to-customer) payout.
+
+## 3D house models
+
+**Phase 1: generated block model.** A property stores its building shape (number of floors, units per floor), and each unit stores its floor and position. The web app draws the building with Three.js (through React Three Fiber): a seven-storey rectangle split into unit boxes, each coloured by status (occupied, vacant, notice given). Clicking a unit opens its details. No files are uploaded, the model always matches live data, and it costs nothing to store.
+
+**Phase 2: uploaded model (optional).** A landlord or property manager uploads a `.glb` file (the compact, single-file form of the glTF 3D format):
+
+1. The web app asks the API for a pre-signed S3 upload URL; the API checks `property:upload_media`, the file type and a size limit (for example 25 MB).
+2. The browser uploads straight to a private S3 bucket.
+3. The API records the S3 key on the property and serves the model through a short-lived download URL.
+4. Units in the model are named after their door numbers, so status colours from Phase 1 can be applied to the uploaded model too.
+
+## Hosting
+
+The hosting choice (AWS Lambda or ECS Fargate) is deferred to the `aws-infra` branch and will be recorded as an ADR, with the cost estimate in `docs/deployment/cost-budget.md`.
