@@ -35,6 +35,8 @@ describe('role permissions (docs/architecture/rbac-matrix.md)', () => {
     ['caretaker', 'moveout:approve', false],
     ['landlord', 'moveout:approve', true],
     ['landlord', 'property:view_3d', true],
+    ['caretaker', 'tenant:invite', false],
+    ['landlord', 'tenant:invite', true],
     ['landlord', 'membership:manage', false],
     ['landlord', 'meter:read', false],
     ['property_manager', 'lease_terms:manage', true],
