@@ -1,6 +1,6 @@
 # Billing API
 
-Monthly bills and what each tenant owes. All endpoints need `Authorization: Bearer <accessToken>`, act under a membership (`X-Membership-Id`, see [auth](auth.md#choosing-a-membership-x-membership-id)) and require `charge:read`. Paying bills (M-Pesa) is added in the next PR.
+Monthly bills and what each tenant owes. All endpoints need `Authorization: Bearer <accessToken>`, act under a membership (`X-Membership-Id`, see [auth](auth.md#choosing-a-membership-x-membership-id)) and require `charge:read`. Paying them is described in [payments](payments.md).
 
 | Endpoint | Result |
 | --- | --- |
@@ -16,13 +16,14 @@ Anything out of reach answers **404**.
 {
   "owed": 18500,
   "overdue": 0,
+  "credit": 0,
   "charges": [
     { "id": "...", "type": "rent", "period": "2027-01", "amount": 10000, "amountPaid": 0, "status": "unpaid", "dueDate": "2027-01-05T00:00:00.000Z", "overdue": false }
   ]
 }
 ```
 
-`type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first.
+`credit` is money paid ahead; the next bills use it automatically. `type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first.
 
 ### `GET /balances`
 
