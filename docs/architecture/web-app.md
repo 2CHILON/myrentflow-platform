@@ -6,7 +6,7 @@
 | --- | --- |
 | `api/` | the only code that calls the API, and the shapes of its answers |
 | `session/` | who is signed in, and the chosen workspace |
-| `layout/` | the frame around pages, and the menu |
+| `layout/` | the frame around pages, the menu, and the profile with log out |
 | `pages/` | one file per page; `pages/tenant/` holds the pages about one's own home |
 | `components/` | buttons, fields, cards and messages |
 | `index.css` | all colours, as names such as `brand` and `muted` |
@@ -41,4 +41,4 @@ A former tenant sees the same pages read-only. The only thing they can still cha
 
 ## Design
 
-Phone first: pages are made for a small screen and get wider layouts from 768 pixels, where the menu moves from the bottom to the side. Text in fields is at least 16 pixels, and buttons are at least 44 pixels high.
+Phone first: pages are made for a small screen and get wider layouts from 768 pixels, where the menu moves from the bottom to the side. The profile and log out are on every page: behind the initials at the top on phones, below the menu on computers. Text in fields is at least 16 pixels, and buttons are at least 44 pixels high.
