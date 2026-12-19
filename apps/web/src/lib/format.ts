@@ -1,4 +1,5 @@
 import type { Role } from '@myrentflow/shared';
+import type { ChargeType } from '../api/types';
 
 export const roleNames: Record<Role, string> = {
   tenant: 'Tenant',
@@ -7,6 +8,9 @@ export const roleNames: Record<Role, string> = {
   landlord: 'Landlord',
   property_manager: 'Property manager',
 };
+
+/** Someone who rents a home, or used to. Everyone else is staff. */
+export const isTenant = (role: Role | undefined) => role === 'tenant' || role === 'former_tenant';
 
 /** "31 Jan 2027". Days are stored in UTC, so they must be shown in UTC too. */
 export const formatDay = (iso: string) =>
@@ -17,8 +21,29 @@ export const formatDay = (iso: string) =>
     timeZone: 'UTC',
   });
 
+/** "2027-01" becomes "January 2027". */
+export const formatMonth = (period: string) =>
+  new Date(`${period}-01`).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
 /** A moment, in the reader's own time zone. */
 export const formatMoment = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
+export const chargeNames: Record<ChargeType, string> = {
+  deposit: 'Deposit',
+  rent: 'Rent',
+  service: 'Service charge',
+  water: 'Water',
+  electricity: 'Electricity',
+  garbage: 'Garbage',
+};
+
 export const formatMoney = (amount: number) => `KES ${amount.toLocaleString('en-KE')}`;
+
+/** Today, or so many days later, as the API and date fields write it: "2027-01-31". */
+export const today = (daysLater = 0) =>
+  new Date(Date.now() + daysLater * 86_400_000).toISOString().slice(0, 10);
