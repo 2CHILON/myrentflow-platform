@@ -36,6 +36,15 @@ const envSchema = z.object({
   MPESA_CALLBACK_BASE_URL: optional(
     z.string().regex(/^https:\/\/.*[^/]$/, 'must start with https:// and not end with /'),
   ),
+  /** Encrypts landlords' M-Pesa keys. Losing it means every landlord must enter them again. */
+  PAYMENT_KEYS_SECRET: optional(
+    z
+      .string()
+      .refine(
+        (value) => Buffer.from(value, 'base64').length === 32,
+        'must be 32 random bytes in base64',
+      ),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
