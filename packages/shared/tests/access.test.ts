@@ -29,6 +29,7 @@ describe('role permissions (docs/architecture/rbac-matrix.md)', () => {
     ['tenant', 'payment:create', true],
     ['tenant', 'moveout:request', true],
     ['tenant', 'repair:approve', false],
+    ['former_tenant', 'repair:read', true],
     ['tenant', 'report:rent', false],
     ['caretaker', 'repair:update', true],
     ['caretaker', 'repair:approve', false],
