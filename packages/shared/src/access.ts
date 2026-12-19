@@ -25,6 +25,8 @@ export const PERMISSIONS = [
   'charge:read',
   'payment:create',
   'payment:read',
+  'payment:confirm',
+  'payment_account:manage',
   'repair:create',
   'repair:comment',
   'repair:update',
@@ -75,6 +77,7 @@ const CARETAKER: readonly Permission[] = [
   'tenancy:read',
   'charge:read',
   'payment:read',
+  'payment:confirm',
   'repair:create',
   'repair:comment',
   'repair:update',
@@ -104,6 +107,7 @@ const PROPERTY_MANAGER: readonly Permission[] = [
   'membership:manage',
   'lease_terms:manage',
   'property:manage',
+  'payment_account:manage',
 ];
 
 export const ROLE_PERMISSIONS: Readonly<Record<Role, ReadonlySet<Permission>>> = {
