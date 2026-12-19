@@ -305,6 +305,64 @@ describe('moving out', () => {
   });
 });
 
+describe('staff', () => {
+  const person = (id: string, name: string, role: string, propertyIds: string[]) => ({
+    ...{ id, role, propertyIds, isYou: role === 'property_manager' },
+    user: { name, email: `${id}@demo.test`, phone: null },
+  });
+  const mary = person('s1', 'Mary Wanjiru', 'property_manager', []);
+  const carol = person('s2', 'Carol Njeri', 'caretaker', ['h1']);
+  const of = async (name: string) => within(await screen.findByRole('listitem', { name }));
+
+  beforeEach(() => {
+    as('property_manager');
+    routes['GET /staff'] = { staff: [carol, mary] };
+    routes['GET /properties'] = {
+      properties: [
+        { id: 'h1', name: 'Sunrise', location: { city: 'Nairobi' } },
+        { id: 'h2', name: 'Palm Court', location: { city: 'Mombasa' } },
+      ],
+    };
+  });
+
+  it('gives someone a second property, but never none', async () => {
+    routes['PUT /staff/s2/properties'] = { member: carol };
+    open('/staff');
+    const row = await of('Carol Njeri');
+    await userEvent.click(row.getByText('Change properties'));
+    await userEvent.click(row.getByLabelText('Sunrise'));
+    await userEvent.click(row.getByRole('button', { name: 'Save properties' }));
+    expect(await row.findByText(/Choose at least one property/)).toBeTruthy();
+
+    await userEvent.click(row.getByLabelText('Sunrise'));
+    await userEvent.click(row.getByLabelText('Palm Court'));
+    await userEvent.click(row.getByRole('button', { name: 'Save properties' }));
+    expect(await screen.findByText('Saved the properties of Carol Njeri.')).toBeTruthy();
+    expect(sent('PUT /staff/s2/properties').map(({ body }) => body)).toEqual([
+      { propertyIds: ['h1', 'h2'] },
+    ]);
+  });
+
+  it('removes someone, but offers no way to remove yourself', async () => {
+    routes['DELETE /staff/s2'] = null;
+    open('/staff');
+    const row = await of('Carol Njeri');
+    expect((await of('Mary Wanjiru')).queryByText('Remove')).toBeNull();
+    await userEvent.click(row.getByText('Remove'));
+    routes['GET /staff'] = { staff: [mary] };
+    await userEvent.click(row.getByRole('button', { name: 'Remove Carol Njeri' }));
+    expect(await screen.findByText('Removed Carol Njeri.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Carol Njeri' })).toBeNull());
+  });
+
+  it('is only for property managers', async () => {
+    as('landlord');
+    open('/staff');
+    expect(await screen.findByRole('heading', { name: /^Hello/ })).toBeTruthy();
+    expect(sent('GET /staff')).toHaveLength(0);
+  });
+});
+
 describe('reports', () => {
   it('shows expected and collected rent, repair costs and refunds', async () => {
     const money = (expected: number, collected: number) => ({
