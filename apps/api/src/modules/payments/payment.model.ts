@@ -44,7 +44,7 @@ const paymentSchema = new Schema(
     propertyId: { type: Types.ObjectId, ref: 'Property', required: true },
     unitId: { type: Types.ObjectId, ref: 'Unit', required: true },
     tenancyId: { type: Types.ObjectId, ref: 'Tenancy', required: true },
-    method: { type: String, enum: ['mpesa', 'bank'], required: true },
+    method: { type: String, enum: ['mpesa', 'bank', 'deposit'], required: true },
     amount: money,
     phone: { type: String },
     status: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
@@ -72,6 +72,8 @@ const paymentSchema = new Schema(
     allocations: { type: [allocationSchema], default: [] },
     /** Part not used for a bill yet: the tenant's credit. */
     unallocated: { ...money, default: 0 },
+    /** Credit that was paid back when the tenant moved out. */
+    refunded: { ...money, default: 0 },
   },
   { timestamps: true },
 );
@@ -138,6 +140,7 @@ export function toPaymentView(payment: PaymentDocument) {
             paidAt: payment.paidOn ?? payment.confirmedAt ?? null,
             recordedAt: payment.confirmedAt ?? null,
             recordedBy: payment.recordedByName ?? 'M-Pesa, automatic',
+            refunded: payment.refunded,
             reversed: payment.status === 'reversed',
             paidFor: payment.allocations.map(({ type, period, amount }) => ({
               type,

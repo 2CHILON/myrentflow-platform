@@ -22,9 +22,11 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 | `repair:update` (status, resolve) | ➖ | ➖ | ✅ | ✅ | ✅ | CAR-04 |
 | `repair:approve` (a cost) | ➖ | ➖ | ➖ | ✅ | ✅ | PMG-05 |
 | `repair:delete` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-09 |
+| `moveout:read` (money: not for caretakers) | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-13, TEN-14 |
 | `moveout:request` | ✅ own | ➖ | ➖ | ➖ | ➖ | TEN-11 |
-| `moveout:approve` (refund) | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-06 |
-| `account:close` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-07 |
+| `moveout:refund_details` (where the refund goes) | ✅ own | ✅ own | ➖ | ➖ | ➖ | TEN-12 |
+| `moveout:approve` (early notice, deductions, refund, refund report) | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-06 |
+| `account:close` (end a tenancy) | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-07 |
 | `property:read` (catalog) | 👁️ own unit | ➖ | ✅ | ✅ | ✅ | LAN-04 |
 | `property:upload_media` | ➖ | ➖ | ✅ | ✅ | ✅ | CAR-05 |
 | `property:view_3d` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-08 |

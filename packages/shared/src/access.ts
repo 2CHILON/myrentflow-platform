@@ -33,7 +33,9 @@ export const PERMISSIONS = [
   'repair:update',
   'repair:approve',
   'repair:delete',
+  'moveout:read',
   'moveout:request',
+  'moveout:refund_details',
   'moveout:approve',
   'account:close',
   'property:read',
@@ -61,17 +63,24 @@ const TENANT: readonly Permission[] = [
   'repair:read',
   'repair:create',
   'repair:comment',
+  'moveout:read',
   'moveout:request',
+  'moveout:refund_details',
   'property:read',
 ];
 
-/** Read-only access to the records of a vacated tenancy (no live property data). */
+/**
+ * Read-only access to the records of a vacated tenancy (no live property data).
+ * The one thing they can still change is where their deposit refund is sent.
+ */
 const FORMER_TENANT: readonly Permission[] = [
   'profile:manage',
   'tenancy:read',
   'charge:read',
   'payment:read',
   'repair:read',
+  'moveout:read',
+  'moveout:refund_details',
 ];
 
 const CARETAKER: readonly Permission[] = [
@@ -85,6 +94,7 @@ const CARETAKER: readonly Permission[] = [
   'repair:create',
   'repair:comment',
   'repair:update',
+  'moveout:read',
   'property:read',
   'property:upload_media',
   'stats:occupancy',

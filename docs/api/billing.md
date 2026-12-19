@@ -46,6 +46,7 @@ Tenancies that owe nothing are left out.
 | --- | --- |
 | Tenant accepts an invitation | deposit, plus rent, service charge and garbage fee for the **days left** in the first month (moving in on 20 January pays 12/31), due on the move-in day |
 | Each new month | full rent, service charge and garbage fee, due on the property's `rentDueDay` |
+| The month of the [move-out](move-outs.md) | the last one, billed in full |
 | Tenant already lived there (start date before the month they accept) | a full current month; no older rent and no deposit, because those were settled before MyRentFlow |
 | A water or electricity meter is read | the units used, see [meters](meters.md#how-a-reading-becomes-a-bill) |
 | Amount is 0 | no bill |

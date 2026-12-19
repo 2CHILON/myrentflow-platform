@@ -61,6 +61,8 @@ const propertySchema = new Schema(
     utilities: { type: utilitiesSchema, default: () => ({}), required: true },
     /** Day of the month rent is due; at most 28, so that every month has it. */
     rentDueDay: { type: Number, min: 1, max: 28, validate: Number.isInteger, default: 5 },
+    /** Days of notice a tenant gives before moving out. */
+    noticeDays: { type: Number, min: 0, max: 180, validate: Number.isInteger, default: 30 },
     images: { type: [imageSchema], default: [] },
     model3dKey: { type: String }, // optional uploaded .glb (phase 2)
   },

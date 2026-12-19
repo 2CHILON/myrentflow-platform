@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const dueDay = z.number().int().min(1).max(28, 'Choose a day from 1 to 28');
+const noticeDays = z.number().int().min(0).max(180);
 const amount = z.number().int('Use whole amounts').min(0).max(100_000_000);
 const rate = z.number().min(0).max(100_000).multipleOf(0.01, 'Use at most 2 decimals');
 const utilities = z
@@ -31,6 +32,7 @@ export const createPropertySchema = z.object({
     serviceCharge: amount.default(0),
   }),
   rentDueDay: dueDay.default(5),
+  noticeDays: noticeDays.default(30),
   utilities: utilities.default({}),
 });
 
@@ -45,6 +47,7 @@ export const updatePropertySchema = z
       .object({ rentAmount: amount, depositAmount: amount, serviceCharge: amount })
       .partial(),
     rentDueDay: dueDay,
+    noticeDays,
     utilities,
   })
   .partial();

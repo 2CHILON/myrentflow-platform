@@ -10,6 +10,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { meterRouter } from './modules/meters/meter.routes.js';
+import { moveOutRouter } from './modules/move-outs/move-out.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
 import { paymentAccountRouter } from './modules/payments/payment-account.routes.js';
 import { mpesaCallbackRouter, paymentRouter } from './modules/payments/payment.routes.js';
@@ -63,10 +64,11 @@ export function createApp() {
   app.use('/payment-accounts', paymentAccountRouter);
   app.use('/meters', meterRouter);
   app.use('/repairs', repairRouter);
+  app.use('/move-outs', moveOutRouter);
   app.use('/reports', reportRouter);
   app.use('/callbacks/mpesa', mpesaCallbackRouter);
 
-  // Further feature routers (move-out, notifications, ...) are mounted here.
+  // Further feature routers (notifications, ...) are mounted here.
 
   app.use(notFoundHandler);
   app.use(errorHandler); // must be last

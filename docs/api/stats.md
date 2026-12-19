@@ -30,4 +30,4 @@ Filled and empty units, tenant count and tenant growth. Needs `Authorization: Be
 | `tenants` | tenancies whose start date has passed and that have not been vacated. A unit accepted with a future start date is already `filled`, but its tenant is not counted until that date |
 | `growth[].tenants` | tenants at the end of the month, or now for the current month |
 
-Growth is calculated from move-in and move-out dates (months in UTC), so no monthly snapshots are stored. Units go under notice, and tenancies get a move-out date, through the `tenant-lifecycle` branch; until then `soonEmpty` and `movedOut` stay at 0.
+Growth is calculated from move-in and move-out dates (months in UTC), so no monthly snapshots are stored. Both come from [moving out](move-outs.md).

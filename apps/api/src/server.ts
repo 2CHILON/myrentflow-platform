@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { connectToDatabase, disconnectFromDatabase } from './db/mongo.js';
 import { logger } from './lib/logger.js';
 import { startBillingSchedule } from './modules/billing/billing.schedule.js';
+import { startMoveOutSchedule } from './modules/move-outs/move-out.schedule.js';
 import { startPaymentSchedule } from './modules/payments/payment.schedule.js';
 
 async function main() {
@@ -14,6 +15,7 @@ async function main() {
 
   const stopBilling = startBillingSchedule();
   const stopPayments = startPaymentSchedule();
+  const stopMoveOuts = startMoveOutSchedule();
 
   // Graceful shutdown: stop accepting requests, finish in-flight ones, close the DB.
   // Hosting platforms send SIGTERM before stopping a container.
@@ -21,6 +23,7 @@ async function main() {
     logger.info(`${signal} received, shutting down`);
     stopBilling();
     stopPayments();
+    stopMoveOuts();
     server.close(async () => {
       await disconnectFromDatabase();
       process.exit(0);

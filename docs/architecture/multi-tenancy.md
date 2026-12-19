@@ -83,17 +83,17 @@ It works like a student changing schools: the student keeps one identity and the
 stateDiagram-v2
   [*] --> Active: invited and accepted
   Active --> NoticeGiven: tenant requests to leave
-  NoticeGiven --> Vacated: move-out date reached
-  Vacated --> RefundProcessing: deposit inspection
-  RefundProcessing --> Closed: refund approved and paid
+  NoticeGiven --> Active: cancelled
+  NoticeGiven --> Vacated: last day is over
+  Vacated --> Closed: deposit settled, refund recorded
   Closed --> [*]
 ```
 
 | Tenancy stage | What the tenant sees |
 | --- | --- |
 | Active | Live house: images, bills, rates, payments, repairs, notifications. |
-| Notice given | As above, plus the move-out date and the refund policy. |
-| Vacated / refund processing | A banner: *"You vacated Unit A-01, Sunrise Apartments on 31 Jan 2027"*. A status card: *"We are processing your deposit refund"*. All their records for that tenancy, read-only. **No** images, 3D model or live property data. The membership role becomes `former_tenant`. |
+| Notice given | As above, plus the move-out date. |
+| Vacated | A banner: *"You vacated Unit A-01, Sunrise Apartments on 31 Jan 2027"*. A status card: *"We are processing your deposit refund"*. All their records for that tenancy, read-only. **No** images, 3D model or live property data. The membership role becomes `former_tenant`. |
 | Closed | The refund notification is the last one for that tenancy. All the user's sessions are signed out (refresh tokens revoked). |
 
 **After closing**, the person can still log in with the same credentials. With no active tenancy they land on a "My homes" page that lists past tenancies as read-only history and lets them accept an invitation to a new home.

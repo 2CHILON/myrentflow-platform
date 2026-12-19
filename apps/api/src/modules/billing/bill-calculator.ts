@@ -10,6 +10,8 @@ export interface BillableTenancy {
   createdAt: Date;
   /** Last month already billed, e.g. "2027-01"; empty for a new tenancy. */
   billedThrough?: string | null | undefined;
+  /** The agreed last day, if notice was given. */
+  moveOutDate?: Date | null | undefined;
   terms: { rentAmount: number; depositAmount: number; serviceCharge: number };
 }
 
@@ -59,18 +61,23 @@ function shareOfMonth(start: Date): number {
  *   with the deposit and only the days left in that month.
  * - Someone who already lived there before joining MyRentFlow starts with a
  *   full current month: no old rent and no second deposit.
+ * - The month of the move-out is the last one, billed in full. This holds even
+ *   if billing runs just after midnight, before the move-out itself is processed.
  */
 export function missingBills(tenancy: BillableTenancy, rules: BillingRules, now: Date) {
-  const { startDate, createdAt, billedThrough, terms } = tenancy;
+  const { startDate, createdAt, billedThrough, moveOutDate, terms } = tenancy;
   const joined = startOfDay(createdAt);
   const movingIn = toPeriod(startDate) >= toPeriod(joined);
   const firstPeriod = toPeriod(movingIn ? startDate : joined);
+
+  const current = toPeriod(now);
+  const last = moveOutDate && toPeriod(moveOutDate) < current ? toPeriod(moveOutDate) : current;
 
   const bills: Bill[] = [];
   let through = billedThrough ?? null;
   let period = through ? nextPeriod(through) : firstPeriod;
 
-  while (period <= toPeriod(now) || through === null) {
+  while (period <= last || through === null) {
     const isFirst = period === firstPeriod;
     const share = isFirst && movingIn ? shareOfMonth(startDate) : 1;
     let dueDate = dayIn(period, rules.rentDueDay);

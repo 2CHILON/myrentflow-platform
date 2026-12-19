@@ -80,7 +80,9 @@ sequenceDiagram
 
 Payments are only ever marked paid by the server (callback or staff confirmation), never by the client. Payment methods sit behind one common interface, so adding bank transfer later does not change the rest of the system.
 
-**Deposit refunds** go back by the method the deposit was paid with by default (M-Pesa to M-Pesa, bank to bank). The tenant can switch the refund method and destination (phone number or bank account) any time before the refund is paid; M-Pesa refunds use Daraja's B2C (business-to-customer) payout.
+**Deposit refunds** go back by the method the deposit was paid with by default (M-Pesa to M-Pesa, bank to bank). The tenant can switch the refund method and destination (phone number or bank account) any time before the refund is paid. Today deposits are paid by M-Pesa, so that is the default.
+
+MyRentFlow does not send refunds itself. The landlord pays from their own M-Pesa or bank and records the amount and transaction code ([moving out](../api/move-outs.md)). Automatic payouts (Daraja B2C) would mean storing keys that can **send** money out of a landlord's account, which is a much greater risk than the keys stored now ([ADR-0006](adr/0006-encrypted-payment-keys.md)).
 
 ## 3D house models
 

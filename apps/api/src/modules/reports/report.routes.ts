@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticate } from '../../middleware/authenticate.js';
 import { currentScope, requirePermission } from '../../middleware/authorize.js';
 import { toPeriod } from '../billing/bill-calculator.js';
+import { getRefundReport } from './refund-report.service.js';
 import { getRepairReport } from './repair-report.service.js';
 import { getRentReport } from './rent-report.service.js';
 
@@ -25,4 +26,9 @@ reportRouter.get('/rent', requirePermission('report:rent'), async (req, res) => 
 reportRouter.get('/repairs', requirePermission('report:repair_costs'), async (req, res) => {
   const { period } = reportQuerySchema.parse(req.query); // left out: since the beginning
   res.json(await getRepairReport(currentScope(req), period));
+});
+
+reportRouter.get('/refunds', requirePermission('moveout:approve'), async (req, res) => {
+  const { period } = reportQuerySchema.parse(req.query); // left out: since the beginning
+  res.json(await getRefundReport(currentScope(req), period));
 });

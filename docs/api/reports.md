@@ -39,3 +39,35 @@ Permission `report:repair_costs`: landlords see their assigned properties, prope
 ```
 
 Counts [repairs](repairs.md) **closed** in that month (UTC). Without `period` it covers everything since the beginning. Deleted repairs still count, because the money was spent.
+
+### `GET /reports/refunds?period=2027-01`
+
+Permission `moveout:approve`: landlords see their assigned properties, property managers all of them.
+
+```json
+{
+  "period": "2027-01",
+  "totals": { "moveOuts": 1, "deposits": 10000, "usedForBills": 0, "deductions": 5000, "refunded": 5000 },
+  "properties": [{ "id": "...", "name": "Sunrise Apartments", "moveOuts": 1, "deposits": 10000, "usedForBills": 0, "deductions": 5000, "refunded": 5000 }],
+  "refunds": [
+    {
+      "moveOutId": "...",
+      "propertyId": "...",
+      "doorNumber": "101",
+      "tenantName": "Tom Tenant",
+      "deposit": 10000,
+      "deductions": [{ "reason": "Wall switches", "amount": 5000 }],
+      "refunded": 5000,
+      "method": "mpesa",
+      "transactionCode": "TLJ7REFUND",
+      "paidOn": "2027-01-31T00:00:00.000Z",
+      "recordedBy": "Liz Landlord",
+      "completedAt": "..."
+    }
+  ]
+}
+```
+
+Counts [move-outs](move-outs.md) **completed** in that month (UTC), so a refund appears once the landlord has recorded it. Without `period` it covers everything since the beginning.
+
+`refunded` can be more than the deposit (the tenant had paid ahead), and `deductions` can be more than was held (the tenant still owes the rest).

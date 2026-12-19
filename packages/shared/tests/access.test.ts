@@ -12,7 +12,7 @@ describe('role permissions (docs/architecture/rbac-matrix.md)', () => {
   });
 
   it('gives the property manager every permission except tenant-only actions', () => {
-    const tenantOnly = ['payment:create', 'moveout:request'];
+    const tenantOnly = ['payment:create', 'moveout:request', 'moveout:refund_details'];
     for (const permission of PERMISSIONS) {
       expect(hasPermission('property_manager', permission)).toBe(!tenantOnly.includes(permission));
     }
@@ -20,7 +20,8 @@ describe('role permissions (docs/architecture/rbac-matrix.md)', () => {
 
   it('keeps a former tenant read-only and away from live property data', () => {
     const allowed = [...ROLE_PERMISSIONS.former_tenant];
-    expect(allowed.every((p) => p.endsWith(':read') || p === 'profile:manage')).toBe(true);
+    const own = ['profile:manage', 'moveout:refund_details'];
+    expect(allowed.every((p) => p.endsWith(':read') || own.includes(p))).toBe(true);
     expect(hasPermission('former_tenant', 'property:read')).toBe(false);
     expect(hasPermission('former_tenant', 'repair:create')).toBe(false);
   });
