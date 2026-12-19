@@ -69,7 +69,7 @@ interface Message {
 
 /** What happened is already safe in the database, so a failed email is only logged. */
 export async function emailTenant(
-  { _id, tenancyId, organizationId }: PaymentDocument,
+  { _id, tenancyId, organizationId }: Pick<PaymentDocument, '_id' | 'tenancyId' | 'organizationId'>,
   write: (organization: { name: string; currency: string }) => Message,
 ) {
   try {
@@ -82,7 +82,7 @@ export async function emailTenant(
     const { subject, paragraphs } = write(organization);
     await mailer.send({ to: tenant.email, subject, text: paragraphs.join('\n\n') });
   } catch (error) {
-    logger.error({ err: error, paymentId: _id }, 'Payment email failed');
+    logger.error({ err: error, recordId: _id }, 'Email to a tenant failed');
   }
 }
 
