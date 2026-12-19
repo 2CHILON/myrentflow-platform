@@ -14,6 +14,7 @@ import { organizationRouter } from './modules/organizations/organization.routes.
 import { paymentAccountRouter } from './modules/payments/payment-account.routes.js';
 import { mpesaCallbackRouter, paymentRouter } from './modules/payments/payment.routes.js';
 import { propertyRouter, unitRouter } from './modules/properties/property.routes.js';
+import { repairRouter } from './modules/repairs/repair.routes.js';
 import { reportRouter } from './modules/reports/report.routes.js';
 import { statsRouter } from './modules/stats/stats.routes.js';
 import { myHomeRouter, tenancyRouter } from './modules/tenancies/tenancy.routes.js';
@@ -61,10 +62,11 @@ export function createApp() {
   app.use('/payments', paymentRouter);
   app.use('/payment-accounts', paymentAccountRouter);
   app.use('/meters', meterRouter);
+  app.use('/repairs', repairRouter);
   app.use('/reports', reportRouter);
   app.use('/callbacks/mpesa', mpesaCallbackRouter);
 
-  // Further feature routers (repairs, move-out, ...) are mounted here.
+  // Further feature routers (move-out, notifications, ...) are mounted here.
 
   app.use(notFoundHandler);
   app.use(errorHandler); // must be last
