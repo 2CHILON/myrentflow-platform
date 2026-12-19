@@ -186,6 +186,21 @@ export interface Bills {
   charges: Charge[];
 }
 
+/** One of the tenant's own meters, newest reading first. */
+export interface MyMeter {
+  /** Per unit, today. Former tenants do not see it. */
+  price: number | null;
+  readings: {
+    id: string;
+    value: number;
+    readAt: string;
+    /** Null for the first reading: it is only the number to count from. */
+    usage: number | null;
+    bill: Charge | null;
+  }[];
+}
+export type MyMeters = Record<MeterType, MyMeter>;
+
 export type PaymentOptions =
   | { mode: 'none' }
   | {
