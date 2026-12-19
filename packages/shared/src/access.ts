@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   'payment:read',
   'payment:confirm',
   'payment_account:manage',
+  'repair:read',
   'repair:create',
   'repair:comment',
   'repair:update',
@@ -57,6 +58,7 @@ const TENANT: readonly Permission[] = [
   'charge:read',
   'payment:create',
   'payment:read',
+  'repair:read',
   'repair:create',
   'repair:comment',
   'moveout:request',
@@ -69,6 +71,7 @@ const FORMER_TENANT: readonly Permission[] = [
   'tenancy:read',
   'charge:read',
   'payment:read',
+  'repair:read',
 ];
 
 const CARETAKER: readonly Permission[] = [
@@ -78,6 +81,7 @@ const CARETAKER: readonly Permission[] = [
   'charge:read',
   'payment:read',
   'payment:confirm',
+  'repair:read',
   'repair:create',
   'repair:comment',
   'repair:update',
