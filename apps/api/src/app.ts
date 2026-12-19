@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
 import { propertyRouter, unitRouter } from './modules/properties/property.routes.js';
@@ -37,6 +38,7 @@ export function createApp() {
   app.use('/auth', authRouter);
   app.use('/me/invitations', myInvitationRouter);
   app.use('/me/home', myHomeRouter);
+  app.use('/me/bills', myBillsRouter);
   app.use('/me', meRouter);
   app.use('/organizations', organizationRouter);
   app.use('/properties', propertyRouter);
@@ -44,8 +46,9 @@ export function createApp() {
   app.use('/invitations', invitationRouter);
   app.use('/tenancies', tenancyRouter);
   app.use('/stats', statsRouter);
+  app.use('/balances', balanceRouter);
 
-  // Further feature routers (billing, repairs, ...) are mounted here.
+  // Further feature routers (payments, repairs, ...) are mounted here.
 
   app.use(notFoundHandler);
   app.use(errorHandler); // must be last
