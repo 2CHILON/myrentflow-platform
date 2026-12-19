@@ -1,73 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../src/app';
+import { describe, expect, it } from 'vitest';
 import { menuFor } from '../src/layout/menu';
-import { SessionProvider } from '../src/session/session';
-
-const user = { id: 'u1', name: 'Carol Njeri', email: 'carol@demo.test', phone: null };
-const membership = (id: string, role: string, name: string) => ({
-  id,
-  role,
-  organization: { id: `org-${id}`, name },
-});
-const caretaker = membership('m1', 'caretaker', 'Acme Homes');
-const tenant = membership('m2', 'tenant', 'Palm Homes');
-
-/** A pretend API: answers by "METHOD /path", and 404 for anything else. */
-type Routes = Record<string, unknown>;
-let routes: Routes;
-let requests: { key: string; membership: string | undefined }[];
-
-beforeEach(() => {
-  requests = [];
-  routes = {
-    'POST /auth/refresh': { accessToken: 'token' },
-    'POST /auth/logout': null,
-    'GET /me': { user, memberships: [caretaker] },
-    'GET /me/invitations': { invitations: [] },
-    'GET /me/notifications': { unread: 3, notifications: [], next: null },
-    'GET /stats/occupancy': {
-      totals: { units: 12, filled: 2, vacant: 10, soonEmpty: 1, occupancyPercent: 17, tenants: 2 },
-      properties: [],
-    },
-    'GET /me/home': {
-      tenancy: { status: 'active', startDate: '2024-06-01', moveOutDate: null, vacatedAt: null },
-      property: { name: 'Palm Court', location: { city: 'Mombasa' } },
-      unit: { doorNumber: '101' },
-    },
-    'GET /me/bills': { owed: 9000, credit: 0 },
-  };
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    const key = `${init.method} ${new URL(url).pathname}`;
-    const headers = init.headers as Record<string, string>;
-    requests.push({ key, membership: headers['X-Membership-Id'] });
-    const body = routes[key];
-    if (body instanceof Response) return body.clone();
-    if (body === undefined) return new Response('{}', { status: 404 });
-    return body === null ? new Response(null, { status: 204 }) : Response.json(body);
-  });
-});
-
-const signedOut = () => {
-  routes['POST /auth/refresh'] = Response.json({}, { status: 401 });
-};
-
-function open(path = '/') {
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <MemoryRouter initialEntries={[path]}>
-        <SessionProvider>
-          <App />
-        </SessionProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
+import { caretaker, open, requests, routes, signedOut, tenant, user } from './pretend-api';
 
 describe('signing in', () => {
   it('asks for the emailed code after the password', async () => {
