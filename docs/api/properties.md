@@ -44,7 +44,8 @@ Creates the property **and all of its units** in one step.
   "location": { "address": "Ngong Road", "city": "Nairobi" },
   "building": { "floors": 7, "unitsPerFloor": 6 },
   "numbering": { "template": "{floor}{unit:02}" },
-  "defaults": { "rentAmount": 10000, "depositAmount": 10000, "serviceCharge": 500 }
+  "defaults": { "rentAmount": 10000, "depositAmount": 10000, "serviceCharge": 500 },
+  "rentDueDay": 5
 }
 ```
 
@@ -64,7 +65,7 @@ Creates the property **and all of its units** in one step.
 
 ### `PATCH /properties/:id`
 
-Any of `name`, `location`, `defaults` (each default optional):
+Any of `name`, `location`, `rentDueDay`, `defaults` (each default optional):
 
 ```json
 { "defaults": { "rentAmount": 11000 } }

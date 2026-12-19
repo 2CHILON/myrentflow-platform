@@ -6,6 +6,7 @@ import { logger } from '../../lib/logger.js';
 import { mailer } from '../../lib/mailer.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
+import { billTenancy } from '../billing/billing.service.js';
 import { MembershipModel } from '../memberships/membership.model.js';
 import { OrganizationModel } from '../organizations/organization.model.js';
 import { PropertyModel } from '../properties/property.model.js';
@@ -203,7 +204,7 @@ export async function declineInvitation(userId: string, invitationId: string) {
 
 /**
  * Accepting does several writes (invitation, unit, tenancy, membership) in one
- * transaction. Each step re-checks its condition inside the write itself, so if
+ * transaction, including the first bills. Each step re-checks its condition inside the write itself, so if
  * two requests arrive together only one can succeed.
  */
 export async function acceptInvitation(userId: string, invitationId: string) {
@@ -257,6 +258,10 @@ async function startTenancy(
     ],
     { session },
   );
+  const property = await PropertyModel.findById(unit.propertyId).session(session);
+  if (!property) throw new Error('Unit without a property');
+  await billTenancy(tenancy!, property.rentDueDay, new Date(), session);
+
   const [membership] = await MembershipModel.create(
     [{ userId, organizationId, role: 'tenant', tenancyId: tenancy!._id }],
     { session },

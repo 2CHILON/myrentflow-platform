@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectToDatabase, disconnectFromDatabase } from './db/mongo.js';
 import { logger } from './lib/logger.js';
+import { startBillingSchedule } from './modules/billing/billing.schedule.js';
 
 async function main() {
   await connectToDatabase(env.MONGODB_URI);
@@ -10,10 +11,13 @@ async function main() {
     logger.info(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
 
+  const stopBilling = startBillingSchedule();
+
   // Graceful shutdown: stop accepting requests, finish in-flight ones, close the DB.
   // Hosting platforms send SIGTERM before stopping a container.
   const shutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down`);
+    stopBilling();
     server.close(async () => {
       await disconnectFromDatabase();
       process.exit(0);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+const dueDay = z.number().int().min(1).max(28, 'Choose a day from 1 to 28');
 const amount = z.number().int('Use whole amounts').min(0).max(100_000_000);
 /** `null` removes a unit's own amount, so it follows the property default again. */
 const overrideAmount = amount.nullable();
@@ -25,6 +26,7 @@ export const createPropertySchema = z.object({
     depositAmount: amount,
     serviceCharge: amount.default(0),
   }),
+  rentDueDay: dueDay.default(5),
 });
 
 export const updatePropertySchema = z
@@ -37,6 +39,7 @@ export const updatePropertySchema = z
     defaults: z
       .object({ rentAmount: amount, depositAmount: amount, serviceCharge: amount })
       .partial(),
+    rentDueDay: dueDay,
   })
   .partial();
 

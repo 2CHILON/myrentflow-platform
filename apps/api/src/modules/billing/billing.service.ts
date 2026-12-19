@@ -1,0 +1,132 @@
+import type { ClientSession } from 'mongoose';
+import { AppError } from '../../errors/app-error.js';
+import { logger } from '../../lib/logger.js';
+import type { Scope } from '../access/scope.js';
+import { scopedRepository } from '../access/scoped-repository.js';
+import { PropertyModel } from '../properties/property.model.js';
+import { UnitModel } from '../properties/unit.model.js';
+import { TenancyModel, type TenancyDocument } from '../tenancies/tenancy.model.js';
+import { UserModel } from '../users/user.model.js';
+import { missingBills, toPeriod } from './bill-calculator.js';
+import { ChargeModel, isOverdue, toChargeView, type ChargeDocument } from './charge.model.js';
+
+/**
+ * Creates the bills a tenancy is missing. Safe to repeat: each bill is an
+ * "insert only if absent" (upsert), and `billedThrough` is saved last, so a
+ * run that stops halfway is simply finished by the next one.
+ */
+export async function billTenancy(
+  tenancy: TenancyDocument,
+  dueDay: number,
+  now = new Date(),
+  session?: ClientSession,
+) {
+  const options = session ? { session } : {};
+  const { bills, billedThrough } = missingBills(tenancy, dueDay, now);
+  const { organizationId, propertyId, unitId, _id: tenancyId } = tenancy;
+
+  if (bills.length > 0) {
+    await ChargeModel.bulkWrite(
+      bills.map(({ type, period, amount, dueDate }) => ({
+        updateOne: {
+          filter: { tenancyId, type, period },
+          update: {
+            $setOnInsert: { organizationId, propertyId, unitId, amount, amountPaid: 0, dueDate },
+          },
+          upsert: true,
+        },
+      })),
+      options,
+    );
+  }
+  await TenancyModel.updateOne({ _id: tenancyId }, { billedThrough }, options);
+}
+
+/**
+ * Bills every current tenancy that has not been billed for this month yet. A
+ * system job for all organizations, so it has no scope and no route calls it.
+ * One failing tenancy is logged and does not stop the others.
+ */
+export async function runMonthlyBilling(now = new Date()) {
+  const due = TenancyModel.find({
+    status: { $in: ['active', 'notice_given'] },
+    $or: [{ billedThrough: { $exists: false } }, { billedThrough: { $lt: toPeriod(now) } }],
+  }).cursor();
+
+  const result = { billed: 0, failed: 0 };
+  for await (const tenancy of due) {
+    try {
+      const property = await PropertyModel.findById(tenancy.propertyId);
+      if (!property) throw new Error('Tenancy without a property');
+      await billTenancy(tenancy, property.rentDueDay, now);
+      result.billed += 1;
+    } catch (error) {
+      result.failed += 1;
+      logger.error({ err: error, tenancyId: tenancy.id }, 'Billing a tenancy failed');
+    }
+  }
+  return result;
+}
+
+const owed = (charge: ChargeDocument) => Math.max(0, charge.amount - charge.amountPaid);
+const total = (charges: ChargeDocument[]) => charges.reduce((sum, c) => sum + owed(c), 0);
+
+function summarize(charges: ChargeDocument[]) {
+  return { owed: total(charges), overdue: total(charges.filter((charge) => isOverdue(charge))) };
+}
+
+const chargesIn = (scope: Scope) =>
+  scopedRepository(ChargeModel, scope, { property: 'propertyId', tenancy: 'tenancyId' });
+
+/** All bills of one tenancy, newest first. */
+export async function getBills(scope: Scope, tenancyId: string) {
+  const tenancy = await scopedRepository(TenancyModel, scope, {
+    property: 'propertyId',
+    tenancy: '_id',
+  }).getById(tenancyId);
+  const charges = await chargesIn(scope)
+    .find({ tenancyId: tenancy._id })
+    .sort({ period: -1, type: 1 });
+  return { ...summarize(charges), charges: charges.map(toChargeView) };
+}
+
+export function getMyBills(scope: Scope) {
+  if (scope.tenancyId === undefined) throw AppError.notFound('This membership is not a tenancy');
+  return getBills(scope, scope.tenancyId);
+}
+
+/** Every tenancy that owes money, largest amount first. */
+export async function listBalances(scope: Scope, propertyId?: string) {
+  if (propertyId !== undefined) {
+    await scopedRepository(PropertyModel, scope, { property: '_id' }).getById(propertyId);
+  }
+  const open = await chargesIn(scope).find({
+    $expr: { $lt: ['$amountPaid', '$amount'] },
+    ...(propertyId === undefined ? {} : { propertyId }),
+  });
+
+  const byTenancy = new Map<string, ChargeDocument[]>();
+  for (const charge of open) {
+    const id = charge.tenancyId.toString();
+    byTenancy.set(id, [...(byTenancy.get(id) ?? []), charge]);
+  }
+
+  const tenancies = await TenancyModel.find({ _id: { $in: [...byTenancy.keys()] } });
+  const [units, tenants] = await Promise.all([
+    UnitModel.find({ _id: { $in: tenancies.map((t) => t.unitId) } }),
+    UserModel.find({ _id: { $in: tenancies.map((t) => t.tenantUserId) } }),
+  ]);
+  const doorOf = new Map(units.map((unit) => [unit.id as string, unit.doorNumber]));
+  const nameOf = new Map(tenants.map((tenant) => [tenant.id as string, tenant.name]));
+
+  const balances = tenancies
+    .map((tenancy) => ({
+      tenancyId: tenancy.id as string,
+      propertyId: tenancy.propertyId.toString(),
+      doorNumber: doorOf.get(tenancy.unitId.toString()) ?? null,
+      tenantName: nameOf.get(tenancy.tenantUserId.toString()) ?? null,
+      ...summarize(byTenancy.get(tenancy.id as string) ?? []),
+    }))
+    .sort((a, b) => b.owed - a.owed);
+  return { ...summarize(open), balances };
+}

@@ -26,6 +26,7 @@ export function toPropertyView(property: PropertyDocument) {
     location: property.location,
     building: property.building,
     defaults: property.defaults,
+    rentDueDay: property.rentDueDay,
     images: property.images.map((image) => ({ key: image.key, caption: image.caption ?? null })),
   };
 }
@@ -55,6 +56,7 @@ export async function createProperty(scope: Scope, input: CreatePropertyInput) {
             location: input.location,
             building: input.building,
             defaults: input.defaults,
+            rentDueDay: input.rentDueDay,
           },
         ],
         { session },
@@ -87,6 +89,7 @@ export async function updateProperty(scope: Scope, propertyId: string, input: Up
 
   if (input.name !== undefined) property.name = input.name;
   if (input.location !== undefined) property.set('location', input.location);
+  if (input.rentDueDay !== undefined) property.rentDueDay = input.rentDueDay;
   if (input.defaults !== undefined) {
     // Changing a default re-prices every unit that has no amount of its own.
     for (const [field, value] of Object.entries(input.defaults)) {

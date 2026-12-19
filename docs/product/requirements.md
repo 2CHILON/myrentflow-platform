@@ -96,3 +96,5 @@ Has every landlord permission across **all** properties of the organization, in 
 2. **Payments (TEN-08).** M-Pesa first (STK Push through Safaricom's Daraja API). Bank transfer is designed for but added later; how bank payments are confirmed will be decided then.
 3. **3D models (LAN-08).** Phase 1 generates a block model from the property's floors and units, so no upload is needed. Phase 2 allows uploading a `.glb` file. See [3D models](../architecture/overview.md#3d-house-models).
 4. **Deposit refunds (TEN-12).** Refunds default to the method the deposit was paid with, and the tenant can switch between M-Pesa and bank before the refund is paid.
+5. **Tenants who already live there.** A tenant whose start date is before the month they join MyRentFlow gets a full bill for the current month only: no older rent and no deposit bill, because those were settled before. See [how bills are made](../api/billing.md#how-bills-are-made).
+6. **Who receives the rent.** Each landlord or company uses its own M-Pesa Till or Paybill, so MyRentFlow never holds anyone's rent.
