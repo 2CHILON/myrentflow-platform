@@ -2,13 +2,8 @@ import { model, Schema, Types, type HydratedDocument, type InferSchemaType } fro
 
 const money = { type: Number, required: true, min: 0, validate: Number.isInteger };
 
-export const TENANCY_STATUSES = [
-  'active',
-  'notice_given',
-  'vacated',
-  'refund_processing',
-  'closed',
-] as const;
+/** `vacated` lasts while the deposit is being settled; `closed` is the end. */
+export const TENANCY_STATUSES = ['active', 'notice_given', 'vacated', 'closed'] as const;
 
 /**
  * One tenant renting one unit for a period. Bills, payments and repairs will
@@ -25,6 +20,8 @@ const tenancySchema = new Schema(
     unitId: { type: Types.ObjectId, ref: 'Unit', required: true },
     tenantUserId: { type: Types.ObjectId, ref: 'User', required: true },
     startDate: { type: Date, required: true },
+    /** The agreed last day, once notice is given; no month after it is billed. */
+    moveOutDate: { type: Date },
     /** When the tenant actually moved out; empty while they live there. */
     vacatedAt: { type: Date },
     terms: {
