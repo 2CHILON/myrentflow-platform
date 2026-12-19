@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router';
 import { roleNames } from '../lib/format';
 import { useUnreadCount } from '../pages/notifications-page';
 import { useWorkspace } from '../session/workspace';
+import { Account, AccountMenu } from './account';
 import { Logo } from './logo';
 import { menuFor } from './menu';
 
@@ -15,9 +16,10 @@ export function AppLayout() {
       <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 md:hidden print:hidden">
         <Logo compact />
         <WorkspaceSwitcher />
+        <AccountMenu />
       </header>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:border-t-0 md:border-r md:p-4 print:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:w-64 md:shrink-0 md:border-t-0 md:border-r md:p-4 print:hidden">
         <div className="hidden space-y-4 pb-6 md:block">
           <Logo />
           <WorkspaceSwitcher />
@@ -52,6 +54,9 @@ export function AppLayout() {
             ))}
           </ul>
         </nav>
+        <div className="mt-auto hidden border-t border-line pt-4 md:block">
+          <Account />
+        </div>
       </div>
 
       <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-24 md:p-8">
