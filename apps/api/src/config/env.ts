@@ -5,6 +5,10 @@ import { z } from 'zod';
  * If anything is missing or malformed the process exits immediately with a clear message,
  * instead of failing later in some unrelated place.
  */
+/** A blank line in .env means "not set". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -23,6 +27,15 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  /** Safaricom's test account; M-Pesa stays switched off while these are blank. */
+  MPESA_SANDBOX_CONSUMER_KEY: optional(z.string()),
+  MPESA_SANDBOX_CONSUMER_SECRET: optional(z.string()),
+  MPESA_SANDBOX_PASSKEY: optional(z.string()),
+  MPESA_SANDBOX_SHORTCODE: z.string().regex(/^\d+$/).default('174379'),
+  /** Public https address of this API, without a final slash; Safaricom sends confirmations there. */
+  MPESA_CALLBACK_BASE_URL: optional(
+    z.string().regex(/^https:\/\/.*[^/]$/, 'must start with https:// and not end with /'),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;
