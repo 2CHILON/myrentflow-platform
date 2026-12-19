@@ -1,7 +1,6 @@
 import type { Role } from '@myrentflow/shared';
-import { logger } from '../../lib/logger.js';
-import { mailer } from '../../lib/mailer.js';
-import { staffEmails } from '../memberships/staff-contacts.js';
+import { staffMembers } from '../memberships/staff-contacts.js';
+import { notify } from '../notifications/notify.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
@@ -9,7 +8,7 @@ import { UserModel, type UserDocument } from '../users/user.model.js';
 import type { RepairDocument } from './repair.model.js';
 
 interface Notice {
-  /** Who caused it; they do not get an email about their own action. */
+  /** Who caused it; they are not told about their own action. */
   actor: UserDocument;
   /** What happened, e.g. "Repair closed". */
   event: string;
@@ -18,31 +17,31 @@ interface Notice {
   onlyRoles?: Role[];
 }
 
-async function tenantEmail({ tenancyId }: RepairDocument) {
+/** Nobody hears about a home once their tenancy there is closed. */
+async function tenantOf({ tenancyId }: RepairDocument) {
   const tenancy = tenancyId && (await TenancyModel.findById(tenancyId));
-  const tenant = tenancy && (await UserModel.findById(tenancy.tenantUserId));
-  return tenant ? [tenant.email] : [];
+  if (!tenancy || tenancy.status === 'closed') return [];
+  const tenant = await UserModel.findById(tenancy.tenantUserId);
+  return tenant ? [tenant] : [];
 }
 
-/** The change is already saved, so a failed email is only logged. */
 export async function notifyAboutRepair(repair: RepairDocument, notice: Notice) {
   const { actor, event, text, onlyRoles } = notice;
-  try {
-    const { organizationId, propertyId, unitId, title } = repair;
+  const { _id, organizationId, propertyId, unitId, title } = repair;
+  await notify(organizationId, { type: 'repair', id: _id }, async () => {
     const roles = onlyRoles ?? ['caretaker', 'landlord', 'property_manager'];
     const [staff, tenant, property, unit] = await Promise.all([
-      staffEmails(organizationId, roles, propertyId),
-      onlyRoles ? [] : tenantEmail(repair),
+      staffMembers(organizationId, roles, propertyId),
+      onlyRoles ? [] : tenantOf(repair),
       PropertyModel.findById(propertyId),
       unitId ? UnitModel.findById(unitId) : null,
     ]);
-    const to = new Set([...staff, ...tenant]);
-    to.delete(actor.email);
-
     const place = [property?.name ?? 'a property', unit?.doorNumber ?? 'shared area'].join(', ');
-    const email = { subject: `${event}: ${title} (${place})`, text };
-    await Promise.all([...to].map((address) => mailer.send({ to: address, ...email })));
-  } catch (error) {
-    logger.error({ err: error, repairId: repair.id as string }, 'Repair email failed');
-  }
+    return {
+      to: [...staff, ...tenant].filter((user) => !user._id.equals(actor._id)),
+      title: `${event}: ${title} (${place})`,
+      body: text,
+      emailTopic: 'repairs',
+    };
+  });
 }
