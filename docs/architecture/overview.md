@@ -75,6 +75,7 @@ sequenceDiagram
 | Method | How it works | Confirmation |
 | --- | --- | --- |
 | M-Pesa | The API asks Safaricom's Daraja API to send an STK Push prompt to the tenant's phone; the tenant enters their PIN. | Automatic: Safaricom calls our callback URL, which confirms the payment and numbers the receipt. If that call never arrives, the API asks Safaricom. |
+| M-Pesa, number only | For landlords who do not connect Daraja keys: the tenant pays the Till or Paybill in M-Pesa and reports the code. | The landlord or caretaker checks their M-Pesa statement and confirms it. |
 | Bank transfer *(later)* | The tenant pays using their unit's reference. | To be decided when added: staff confirmation or a bank API. |
 
 Payments are only ever marked paid by the server (callback or staff confirmation), never by the client. Payment methods sit behind one common interface, so adding bank transfer later does not change the rest of the system.

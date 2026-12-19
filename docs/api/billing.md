@@ -17,13 +17,14 @@ Anything out of reach answers **404**.
   "owed": 18500,
   "overdue": 0,
   "credit": 0,
+  "awaitingConfirmation": 0,
   "charges": [
     { "id": "...", "type": "rent", "period": "2027-01", "amount": 10000, "amountPaid": 0, "status": "unpaid", "dueDate": "2027-01-05T00:00:00.000Z", "overdue": false, "meter": null }
   ]
 }
 ```
 
-`credit` is money paid ahead; the next bills use it automatically. `type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first. For water and electricity, `meter` shows how the amount was worked out: `{ "previous": 100, "current": 112.5, "usage": 12.5, "rate": 150 }`.
+`credit` is money paid ahead; the next bills use it automatically. `awaitingConfirmation` is what the tenant [reported as paid](payments.md#paying-without-a-prompt) and staff have not confirmed; it is still part of `owed`. `type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first. For water and electricity, `meter` shows how the amount was worked out: `{ "previous": 100, "current": 112.5, "usage": 12.5, "rate": 150 }`.
 
 ### `GET /balances`
 

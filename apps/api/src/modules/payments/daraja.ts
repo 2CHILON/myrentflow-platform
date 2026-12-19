@@ -98,7 +98,8 @@ export class DarajaGateway implements MpesaGateway {
 
   /** Access tokens last about an hour, so one is reused until shortly before it ends. */
   private async accessToken(account: MpesaAccount): Promise<string> {
-    const key = `${account.environment}:${account.consumerKey}`;
+    // With the secret, so that a wrong secret never borrows a good one's token.
+    const key = `${account.environment}:${account.consumerKey}:${account.consumerSecret}`;
     const cached = this.tokens.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.token;
 

@@ -14,6 +14,8 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 | `charge:read` (bills, rates) | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-06, TEN-07 |
 | `payment:create` (pay rent) | ✅ own | ➖ | ➖ | ➖ | ➖ | TEN-08 |
 | `payment:read` / `receipt:read` | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-08, CAR-06, LAN-05 |
+| `payment:confirm` (confirm, record, reverse) | ➖ | ➖ | ✅ | ✅ | ✅ | TEN-08 |
+| `payment_account:manage` (Till or Paybill) | ➖ | ➖ | ➖ | ➖ | ✅ | TEN-08 |
 | `repair:create` | ✅ own | ➖ | ✅ | ✅ | ✅ | TEN-09 |
 | `repair:comment` | ✅ own | ➖ | ✅ | ✅ | ✅ | TEN-09, CAR-04 |
 | `repair:update` (status, resolve) | ➖ | ➖ | ✅ | ✅ | ✅ | CAR-04 |

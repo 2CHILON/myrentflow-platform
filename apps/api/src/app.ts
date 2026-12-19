@@ -11,6 +11,7 @@ import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.j
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { meterRouter } from './modules/meters/meter.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
+import { paymentAccountRouter } from './modules/payments/payment-account.routes.js';
 import { mpesaCallbackRouter, paymentRouter } from './modules/payments/payment.routes.js';
 import { propertyRouter, unitRouter } from './modules/properties/property.routes.js';
 import { reportRouter } from './modules/reports/report.routes.js';
@@ -58,6 +59,7 @@ export function createApp() {
   app.use('/stats', statsRouter);
   app.use('/balances', balanceRouter);
   app.use('/payments', paymentRouter);
+  app.use('/payment-accounts', paymentAccountRouter);
   app.use('/meters', meterRouter);
   app.use('/reports', reportRouter);
   app.use('/callbacks/mpesa', mpesaCallbackRouter);
