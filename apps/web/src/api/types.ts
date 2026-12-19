@@ -65,6 +65,16 @@ export interface Property {
   location: { address?: string; city: string };
 }
 
+/** Someone who works in the organization; `id` is their membership. */
+export interface StaffMember {
+  id: string;
+  role: 'caretaker' | 'landlord' | 'property_manager';
+  /** Empty for property managers, who reach every property. */
+  propertyIds: string[];
+  isYou: boolean;
+  user: { name: string; email: string; phone: string | null } | null;
+}
+
 export interface Unit {
   id: string;
   doorNumber: string;

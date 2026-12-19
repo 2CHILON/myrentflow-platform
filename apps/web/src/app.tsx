@@ -21,6 +21,7 @@ import { MetersPage, UnitReadingsPage } from './pages/staff/meters-page';
 import { MoveOutPage, MoveOutsPage } from './pages/staff/move-outs-page';
 import { PaymentsPage, RecordPaymentPage } from './pages/staff/payments-page';
 import { ReportsPage } from './pages/staff/reports-page';
+import { StaffPage } from './pages/staff/staff-page';
 import { TenantPage, TenantsPage } from './pages/staff/tenants-page';
 import { useSession } from './session/session';
 import { useWorkspace, WorkspaceProvider } from './session/workspace';
@@ -79,6 +80,9 @@ function SignedIn() {
             <Route path="/move-outs/:moveOutId" element={<MoveOutPage />} />
             {hasPermission(current.role, 'report:rent') && (
               <Route path="/reports" element={<ReportsPage />} />
+            )}
+            {hasPermission(current.role, 'membership:manage') && (
+              <Route path="/staff" element={<StaffPage />} />
             )}
             <Route path="/more" element={<MorePage />} />
           </>
