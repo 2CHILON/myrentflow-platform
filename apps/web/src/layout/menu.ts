@@ -34,6 +34,7 @@ interface MenuItem {
 const items: MenuItem[] = [
   { to: '/', label: 'Home', icon: House },
   { to: '/bills', label: 'Bills', icon: ReceiptText, permission: 'charge:read', only: 'tenant' },
+  { to: '/meters', label: 'Meters', icon: Gauge, permission: 'charge:read', only: 'tenant' },
   { to: '/payments', label: 'Payments', icon: ReceiptText, permission: 'payment:confirm' },
   { to: '/repairs', label: 'Repairs', icon: Wrench, permission: 'repair:read' },
   {
@@ -44,7 +45,7 @@ const items: MenuItem[] = [
     only: 'staff',
     inMore: true,
   },
-  { to: '/meters', label: 'Meters', icon: Gauge, permission: 'meter:record', inMore: true },
+  { to: '/meters', label: 'Meters', icon: Gauge, permission: 'meter:read', inMore: true },
   {
     to: '/move-outs',
     label: 'Moving out',
