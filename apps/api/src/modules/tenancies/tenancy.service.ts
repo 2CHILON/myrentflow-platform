@@ -18,6 +18,8 @@ export function toTenancyView(tenancy: TenancyDocument) {
     startDate: tenancy.startDate,
     terms: tenancy.terms,
     status: tenancy.status,
+    moveOutDate: tenancy.moveOutDate ?? null,
+    vacatedAt: tenancy.vacatedAt ?? null,
   };
 }
 
