@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from '../../errors/app-error.js';
+import { isDuplicateKey } from '../../lib/duplicate-key.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
 import { generateDoorNumbers } from './door-numbers.js';
@@ -15,7 +16,6 @@ import { toUnitView, UnitModel } from './unit.model.js';
 const properties = (scope: Scope) => scopedRepository(PropertyModel, scope, { property: '_id' });
 const units = (scope: Scope) => scopedRepository(UnitModel, scope, { property: 'propertyId' });
 
-const isDuplicateKey = (error: unknown) => (error as { code?: number }).code === 11000;
 const doorNumberTaken = () =>
   AppError.conflict('Another unit in this property already has that door number');
 
