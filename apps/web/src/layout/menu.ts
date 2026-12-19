@@ -7,6 +7,7 @@ import {
   House,
   Menu,
   ReceiptText,
+  UserCog,
   Users,
   Wrench,
   type LucideIcon,
@@ -55,6 +56,7 @@ const items: MenuItem[] = [
     inMore: true,
   },
   { to: '/reports', label: 'Reports', icon: ChartColumn, permission: 'report:rent', inMore: true },
+  { to: '/staff', label: 'Staff', icon: UserCog, permission: 'membership:manage', inMore: true },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/more', label: 'More', icon: Menu, only: 'staff', onlyOnPhones: true },
 ];
