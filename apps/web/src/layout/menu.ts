@@ -1,5 +1,5 @@
 import { hasPermission, type Permission, type Role } from '@myrentflow/shared';
-import { Bell, House, ReceiptText, Settings, Wrench, type LucideIcon } from 'lucide-react';
+import { Bell, House, ReceiptText, Wrench, type LucideIcon } from 'lucide-react';
 import { isTenant } from '../lib/format';
 
 interface MenuItem {
@@ -13,7 +13,7 @@ interface MenuItem {
 }
 
 /**
- * One list for all roles. Hiding an item is only for convenience: the API
+ * One list for all roles; profile, settings and log out are in account.tsx. Hiding an item is only for convenience: the API
  * checks every request itself, so knowing a hidden address gains nothing.
  */
 const items: MenuItem[] = [
@@ -21,7 +21,6 @@ const items: MenuItem[] = [
   { to: '/bills', label: 'Bills', icon: ReceiptText, permission: 'charge:read', tenantOnly: true },
   { to: '/repairs', label: 'Repairs', icon: Wrench, permission: 'repair:read', tenantOnly: true },
   { to: '/notifications', label: 'Notifications', icon: Bell },
-  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export const menuFor = (role: Role | undefined, list: MenuItem[] = items) =>
