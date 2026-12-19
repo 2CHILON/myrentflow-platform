@@ -8,7 +8,7 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 
 | Permission | Tenant | Former tenant | Caretaker | Landlord | Property manager | Req. |
 | --- | :-: | :-: | :-: | :-: | :-: | --- |
-| `profile:manage` (own) | ✅ | 👁️ | ✅ | ✅ | ✅ | TEN-04 |
+| `profile:manage` (own) | ✅ | ✅ | ✅ | ✅ | ✅ | TEN-04 |
 | `calendar:manage` (own, private) | ✅ | ➖ | ✅ | ✅ | ✅ | TEN-10 |
 | `tenancy:read` | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-05 |
 | `charge:read` (bills, rates) | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-06, TEN-07 |
