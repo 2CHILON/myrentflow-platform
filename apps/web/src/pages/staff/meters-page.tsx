@@ -1,4 +1,3 @@
-import { hasPermission } from '@myrentflow/shared';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { api } from '../../api/client';
@@ -8,17 +7,17 @@ import { Card, PageTitle } from '../../components/card';
 import { Details } from '../../components/details';
 import { Alert, ErrorMessage, Loading } from '../../components/feedback';
 import { Field, Form, Select } from '../../components/form';
+import { MeterIcon } from '../../components/meter-icon';
 import { PropertySelect, UnitSelect, usePropertyChoice } from '../../components/place-fields';
 import { Reveal } from '../../components/reveal';
 import { LinkRow, Rows } from '../../components/rows';
 import { chargeNames, formatDay, formatMoney, today } from '../../lib/format';
-import { useReload, useWorkspace, useWorkspaceQuery } from '../../session/workspace';
+import { useReload, useWorkspaceQuery } from '../../session/workspace';
 import { ReasonField } from './decide-payment';
 
 const meterTypes = ['water', 'electricity'] as const;
 
 export function MetersPage() {
-  const { current } = useWorkspace();
   const choice = usePropertyChoice();
   const reload = useReload();
   const [saved, setSaved] = useState<Reading | null>(null);
@@ -82,9 +81,7 @@ export function MetersPage() {
           </label>
         </Form>
       </Card>
-      {choice.propertyId && current && hasPermission(current.role, 'meter:read') && (
-        <LatestReadings propertyId={choice.propertyId} />
-      )}
+      {choice.propertyId && <LatestReadings propertyId={choice.propertyId} />}
     </>
   );
 }
@@ -153,8 +150,10 @@ function LatestReadings({ propertyId }: { propertyId: string }) {
               title={doorNumber}
               below={
                 <>
-                  <span className="block">Water: {show(water)}</span>
-                  Electricity: {show(electricity)}
+                  <span className="block">
+                    <MeterIcon type="water" /> Water: {show(water)}
+                  </span>
+                  <MeterIcon type="electricity" /> Electricity: {show(electricity)}
                 </>
               }
             />
