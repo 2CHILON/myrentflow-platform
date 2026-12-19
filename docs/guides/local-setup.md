@@ -16,7 +16,7 @@ npm run dev:web
 
 Open <http://localhost:5173>. The first terminal lists the example people and their password. If you create your own account, its codes appear there too, instead of in an email.
 
-The demo uses a throw-away database that only this computer can reach; `Ctrl+C` stops it and deletes everything. It never reads `.env`. Both the demo and the real API use port 4000, so run one at a time. Login attempts are limited to 10 per 15 minutes; restarting the demo resets that.
+The demo uses a throw-away database that only this computer can reach; `Ctrl+C` stops it and deletes everything. It never reads `.env`. Its M-Pesa is pretend: a request is "paid" after 6 seconds, no phone rings and no money moves. Both the demo and the real API use port 4000, so run one at a time. Login attempts are limited to 10 per 15 minutes; restarting the demo resets that.
 
 The rest of this page is for working with your own database.
 
