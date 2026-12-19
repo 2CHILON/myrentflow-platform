@@ -25,6 +25,8 @@ const tenancySchema = new Schema(
     unitId: { type: Types.ObjectId, ref: 'Unit', required: true },
     tenantUserId: { type: Types.ObjectId, ref: 'User', required: true },
     startDate: { type: Date, required: true },
+    /** When the tenant actually moved out; empty while they live there. */
+    vacatedAt: { type: Date },
     terms: {
       type: new Schema(
         { rentAmount: money, depositAmount: money, serviceCharge: money },
