@@ -33,7 +33,7 @@ erDiagram
 | Collection | Key fields | Notes |
 | --- | --- | --- |
 | `users` | `email` (unique), `passwordHash`, `name`, `phone`, `emailVerified`, `mfaEnabled`, `status` (`active` / `deleted`) | One per person, independent of organizations; kept when they move out (see [account lifecycle](multi-tenancy.md#account-lifecycle-moving-out-and-moving-on)). |
-| `organizations` | `name`, `country`, `currency` | A management company or independent landlord. |
+| `organizations` | `name`, `country`, `currency`, `lastReceiptNumber` | A management company or independent landlord. |
 | `memberships` | `userId`, `organizationId`, `role`, `propertyIds[]`, `tenancyId`, `status` | Links a user to an organization with a role and scope. `role` is one of `tenant`, `former_tenant`, `caretaker`, `landlord`, `property_manager`. |
 | `auth_codes` | `userId`, `purpose` (`verify_email` / `mfa` / `reset_password`), `codeHash`, `expiresAt` | TTL index deletes codes after expiry. |
 | `refresh_tokens` | `userId`, `tokenHash`, `familyId`, `expiresAt`, `revokedAt` | Supports rotation and reuse detection. |
@@ -44,7 +44,7 @@ erDiagram
 | --- | --- | --- |
 | `properties` | `organizationId`, `name`, `location { address, city }`, `building { floors, unitsPerFloor }`, `defaults { rentAmount, depositAmount, serviceCharge }`, `rentDueDay` (1 to 28), `images[] { key, caption }`, `model3dKey` | `building` drives the generated 3D model; `defaults` apply to every unit without its own amount; `images` and `model3dKey` are S3 object keys. Who manages a property is recorded on memberships (`propertyIds`). |
 | `units` | `organizationId`, `propertyId`, `doorNumber`, `floor`, `position`, `rentAmount`, `depositAmount`, `serviceCharge`, `status` (`vacant` / `occupied` / `notice_given`) | Unique on `propertyId + doorNumber`. Amounts are `null` unless the unit overrides the property default. `floor` (0 = ground) and `position` place the unit in the 3D model. |
-| `tenancies` | `organizationId`, `propertyId`, `unitId`, `tenantUserId`, `startDate`, `vacatedAt`, `terms { rentAmount, depositAmount, serviceCharge }`, `billedThrough` (last month billed), `status` (`active` / `notice_given` / `vacated` / `refund_processing` / `closed`) | The record that survives after the tenant leaves. `terms` are the amounts agreed with this tenant, copied on acceptance. A unique index allows one current tenancy per unit. `startDate` and `vacatedAt` also give tenant growth. `endDate`, notice days and refund policy come with `tenant-lifecycle`. |
+| `tenancies` | `organizationId`, `propertyId`, `unitId`, `tenantUserId`, `startDate`, `vacatedAt`, `terms { rentAmount, depositAmount, serviceCharge }`, `billedThrough` (last month billed), `ledgerVersion`, `status` (`active` / `notice_given` / `vacated` / `refund_processing` / `closed`) | The record that survives after the tenant leaves. `terms` are the amounts agreed with this tenant, copied on acceptance. A unique index allows one current tenancy per unit. `startDate` and `vacatedAt` also give tenant growth. `endDate`, notice days and refund policy come with `tenant-lifecycle`. |
 | `invitations` | `organizationId`, `email`, `role`, `propertyIds[]`, `unitId`, `startDate`, `terms`, `status` (`pending` / `accepted` / `declined` / `cancelled` / `expired`), `expiresAt`, `invitedBy` | Adds a membership to a new or existing user. Matched on the signed-in user's confirmed email, so there is no secret token. One pending tenant invitation per unit. |
 
 ### Money
@@ -52,8 +52,7 @@ erDiagram
 | Collection | Key fields | Notes |
 | --- | --- | --- |
 | `charges` | scope fields, `type` (`deposit` / `rent` / `service` / `water` / `electricity` / `garbage`), `period`, `amount`, `amountPaid`, `dueDate` | One per bill line; unique on `tenancyId + type + period`, so nobody is billed twice. Paid, partly paid or unpaid is worked out from the amounts, not stored. |
-| `payments` | scope fields, `amount`, `method` (`mpesa` / `bank`), `providerRef` (M-Pesa receipt or bank reference), `status` (`pending` / `confirmed` / `failed`), `confirmedBy`, `chargeIds[]` | M-Pesa payments are confirmed by the Daraja callback; bank payments by staff. |
-| `receipts` | scope fields, `paymentId`, `number` (sequential per organization), `pdfKey` | Immutable once issued. |
+| `payments` | scope fields, `amount`, `method` (`mpesa` / `bank`), `phone`, `status` (`pending` / `unconfirmed` / `confirmed` / `failed`), `failureReason`, `checkoutRequestId`, `callbackTokenHash`, `mpesaReceipt` (unique), `receiptNumber`, `confirmedAt`, `allocations[] { chargeId, type, period, amount }`, `unallocated` | Confirmed by the Daraja callback, or by asking Safaricom when it does not arrive. `unallocated` is the tenant's credit. One pending payment per tenancy. |
 | `meter_readings` | `organizationId`, `propertyId`, `unitId`, `type`, `reading`, `readAt` | Water, electricity and garbage meters. |
 
 ### Operations
