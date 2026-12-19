@@ -27,6 +27,7 @@ export function toPropertyView(property: PropertyDocument) {
     building: property.building,
     defaults: property.defaults,
     rentDueDay: property.rentDueDay,
+    utilities: property.utilities,
     images: property.images.map((image) => ({ key: image.key, caption: image.caption ?? null })),
   };
 }
@@ -57,6 +58,7 @@ export async function createProperty(scope: Scope, input: CreatePropertyInput) {
             building: input.building,
             defaults: input.defaults,
             rentDueDay: input.rentDueDay,
+            utilities: input.utilities,
           },
         ],
         { session },
@@ -95,6 +97,9 @@ export async function updateProperty(scope: Scope, propertyId: string, input: Up
     for (const [field, value] of Object.entries(input.defaults)) {
       if (value !== undefined) property.set(`defaults.${field}`, value);
     }
+  }
+  for (const [field, value] of Object.entries(input.utilities ?? {})) {
+    if (value !== undefined) property.set(`utilities.${field}`, value);
   }
 
   await property.save();
