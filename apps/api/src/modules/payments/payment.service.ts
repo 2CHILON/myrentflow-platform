@@ -10,7 +10,7 @@ import { ChargeModel } from '../billing/charge.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
-import { applyConfirmation, emailReceipt } from './confirmation.js';
+import { announcePayment, applyConfirmation } from './confirmation.js';
 import { failureReason } from './daraja.js';
 import { mpesa, paymentRouteFor } from './mpesa-account.js';
 import { MpesaRejectedError } from './mpesa-gateway.js';
@@ -140,7 +140,7 @@ async function confirmPayment(payment: PaymentDocument, mpesaReceipt?: string) {
     ),
   );
   if (confirmed) {
-    await emailReceipt(payment);
+    await announcePayment(payment);
   } else if (mpesaReceipt) {
     // Confirmed earlier by asking Safaricom, which does not return the code.
     await PaymentModel.updateOne(

@@ -131,8 +131,8 @@ describe('paying with M-Pesa', () => {
       receipt: { number: 'MRF-000001', mpesaReceipt: 'TLJ7ABC123', credit: 0 },
     });
     expect(res.body.payment.receipt.paidFor).toHaveLength(3);
-    const email = mail.sent.at(-1);
-    expect(email).toMatchObject({ to: tenant.email, subject: 'Receipt MRF-000001: KES 18500' });
+    const emails = mail.sent.filter((email) => email.to === tenant.email);
+    expect(emails.at(-1)?.subject).toBe('Receipt MRF-000001: KES 18500');
   });
 
   it('pays the oldest bill first when the amount is too small', async () => {

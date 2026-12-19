@@ -4,10 +4,11 @@ import { isDuplicateKey } from '../../lib/duplicate-key.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
 import { ChargeModel } from '../billing/charge.model.js';
+import { notifyTenant } from '../notifications/notify.js';
 import { TenancyModel, type TenancyDocument } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
 import { settleBills } from './allocation.js';
-import { applyConfirmation, emailReceipt, emailTenant, nextReceiptNumber } from './confirmation.js';
+import { announcePayment, applyConfirmation, nextReceiptNumber } from './confirmation.js';
 import { notifyStaff } from './payment-reminders.js';
 import { PaymentModel, toPaymentView } from './payment.model.js';
 import type { RecordPaymentInput, ReportPaymentInput } from './payment.schemas.js';
@@ -106,7 +107,7 @@ export async function confirmReport(scope: Scope, paymentId: string) {
     if (isDuplicateKey(error)) throw codeUsed();
     throw error;
   }
-  await emailReceipt(payment);
+  await announcePayment(payment);
   return reload(payment._id);
 }
 
@@ -117,7 +118,7 @@ export async function rejectReport(scope: Scope, paymentId: string, reason: stri
     { status: 'rejected', failureReason: reason, ...(await signature(scope)) },
   );
   if (rejected.modifiedCount === 0) throw alreadyHandled();
-  await emailTenant(payment, () => ({
+  await notifyTenant(payment, { type: 'payment', id: payment._id }, () => ({
     subject: 'Your payment was not confirmed',
     paragraphs: [
       `The payment you reported (${payment.reportedCode ?? 'no code'}) was not confirmed.`,
@@ -143,7 +144,7 @@ export async function recordPayment(scope: Scope, input: RecordPaymentInput) {
       );
       return created!;
     });
-    await emailReceipt(payment);
+    await announcePayment(payment);
     return await reload(payment._id);
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
@@ -217,7 +218,7 @@ export async function reversePayment(scope: Scope, paymentId: string, reason: st
     return reversal!._id;
   });
 
-  await emailTenant(original, ({ currency }) => ({
+  await notifyTenant(original, { type: 'payment', id: original._id }, ({ currency }) => ({
     subject: 'A payment was reversed',
     paragraphs: [
       `${by.recordedByName} reversed your payment of ${currency} ${original.amount} (${original.mpesaReceipt ?? 'no code'}).`,

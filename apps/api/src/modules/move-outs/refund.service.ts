@@ -4,11 +4,12 @@ import { isDuplicateKey } from '../../lib/duplicate-key.js';
 import type { Scope } from '../access/scope.js';
 import { revokeAllSessions } from '../auth/session.service.js';
 import { ChargeModel, type ChargeDocument } from '../billing/charge.model.js';
-import { emailTenant, nextReceiptNumber } from '../payments/confirmation.js';
+import { nextReceiptNumber } from '../payments/confirmation.js';
 import { PaymentModel } from '../payments/payment.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
 import { MoveOutModel, type MoveOutDocument } from './move-out.model.js';
+import { tellStaff, tellTenant } from './move-out-notices.js';
 import { moveOuts, toMoveOutView } from './move-out.service.js';
 import type { CompleteInput, DeductionsInput } from './move-out.schemas.js';
 import { calculateSettlement, type Settlement } from './settlement.js';
@@ -82,7 +83,7 @@ export async function setDeductions(scope: Scope, moveOutId: string, input: Dedu
   );
   if (!updated) throw AppError.conflict('This deposit is already settled');
   const settlement = await currentSettlement(updated);
-  await emailTenant(updated, ({ currency }) => ({
+  await tellTenant(updated, ({ currency }) => ({
     subject: 'Your deposit breakdown',
     paragraphs: [
       describe(settlement, currency),
@@ -188,7 +189,7 @@ export async function completeMoveOut(scope: Scope, moveOutId: string, input: Co
   }
 
   const { refund } = completed.moveOut;
-  await emailTenant(completed.moveOut, ({ currency }) => ({
+  await tellTenant(completed.moveOut, ({ currency }) => ({
     subject: refund ? 'Your deposit refund has been paid' : 'Your deposit has been settled',
     paragraphs: [
       describe(completed.settlement, currency),
@@ -200,6 +201,12 @@ export async function completeMoveOut(scope: Scope, moveOutId: string, input: Co
       'This is the last message about this home. You are now logged out, but your account stays: log in with the same details to see your records or join your next home.',
     ],
   }));
+  await tellStaff(
+    completed.moveOut,
+    refund ? 'Deposit refunded' : 'Deposit settled',
+    `${name} recorded a refund of ${completed.settlement.refund}${refund ? `, code ${refund.code}` : ''}.`,
+    { except: scope.userId },
+  );
   await revokeAllSessions(tenantUserId);
   return toMoveOutView(scope, completed.moveOut);
 }

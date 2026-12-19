@@ -1,9 +1,10 @@
 import type { ClientSession, Types } from 'mongoose';
-import { logger } from '../../lib/logger.js';
-import { mailer } from '../../lib/mailer.js';
+import { staffMembers } from '../memberships/staff-contacts.js';
+import { notify, notifyTenant, type Link } from '../notifications/notify.js';
 import { OrganizationModel } from '../organizations/organization.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
-import { UserModel } from '../users/user.model.js';
+import { PropertyModel } from '../properties/property.model.js';
+import { UnitModel } from '../properties/unit.model.js';
 import { settleBills } from './allocation.js';
 import {
   PaymentModel,
@@ -62,36 +63,14 @@ export async function applyConfirmation(
   return true;
 }
 
-interface Message {
-  subject: string;
-  paragraphs: string[];
-}
-
-/** What happened is already safe in the database, so a failed email is only logged. */
-export async function emailTenant(
-  { _id, tenancyId, organizationId }: Pick<PaymentDocument, '_id' | 'tenancyId' | 'organizationId'>,
-  write: (organization: { name: string; currency: string }) => Message,
-) {
-  try {
-    const [tenancy, organization] = await Promise.all([
-      TenancyModel.findById(tenancyId),
-      OrganizationModel.findById(organizationId),
-    ]);
-    const tenant = tenancy && (await UserModel.findById(tenancy.tenantUserId));
-    if (!tenant || !organization) return;
-    const { subject, paragraphs } = write(organization);
-    await mailer.send({ to: tenant.email, subject, text: paragraphs.join('\n\n') });
-  } catch (error) {
-    logger.error({ err: error, recordId: _id }, 'Email to a tenant failed');
-  }
-}
-
-export async function emailReceipt({ _id }: PaymentDocument) {
+/** The tenant gets a receipt; the staff of the property hear that rent came in. */
+export async function announcePayment({ _id }: PaymentDocument) {
   const payment = await PaymentModel.findById(_id);
   const receipt = payment && toPaymentView(payment).receipt;
   if (!receipt) return;
+  const link: Link = { type: 'payment', id: payment._id };
 
-  await emailTenant(payment, ({ name, currency }) => {
+  await notifyTenant(payment, link, ({ name, currency }) => {
     const lines = receipt.paidFor.map((p) => `- ${p.type} ${p.period}: ${currency} ${p.amount}`);
     if (receipt.credit > 0) {
       lines.push(`- credit for your next bill: ${currency} ${receipt.credit}`);
@@ -104,6 +83,30 @@ export async function emailReceipt({ _id }: PaymentDocument) {
         ...(receipt.mpesaReceipt ? [`M-Pesa code: ${receipt.mpesaReceipt}`] : []),
         `Recorded by: ${receipt.recordedBy}`,
       ],
+    };
+  });
+
+  const { organizationId, propertyId, unitId, tenancyId, recordedBy, amount } = payment;
+  await notify(organizationId, link, async () => {
+    const [staff, property, unit, tenancy, organization] = await Promise.all([
+      staffMembers(organizationId, ['caretaker', 'landlord', 'property_manager'], propertyId),
+      PropertyModel.findById(propertyId),
+      UnitModel.findById(unitId),
+      TenancyModel.findById(tenancyId),
+      OrganizationModel.findById(organizationId),
+    ]);
+    // Not the one who recorded it, nor a caretaker paying their own rent.
+    const knows = [recordedBy?.toString(), tenancy?.tenantUserId.toString()];
+    const home = `${property?.name ?? 'a property'}, ${unit?.doorNumber ?? 'unknown unit'}`;
+    const money = `${organization?.currency ?? ''} ${amount}`.trim();
+    return {
+      to: staff.filter((user) => !knows.includes(user.id as string)),
+      title: `Payment received: ${home}, ${money}`,
+      body: [
+        `The tenant of ${home} paid ${money}.`,
+        `Receipt ${receipt.number}. Recorded by: ${receipt.recordedBy}`,
+      ].join('\n\n'),
+      emailTopic: 'rent_paid',
     };
   });
 }

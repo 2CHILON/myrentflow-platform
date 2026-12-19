@@ -1,6 +1,5 @@
-import { logger } from '../../lib/logger.js';
-import { mailer } from '../../lib/mailer.js';
-import { staffEmails } from '../memberships/staff-contacts.js';
+import { staffMembers } from '../memberships/staff-contacts.js';
+import { notify } from '../notifications/notify.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { PaymentModel, type PaymentDocument } from './payment.model.js';
@@ -13,33 +12,29 @@ const TELL_MANAGER_AFTER = 3 * DAY;
  * reported payment. Managers join after 3 days, or at once if nobody is assigned.
  */
 export async function notifyStaff(payment: PaymentDocument, now = new Date()) {
-  try {
-    const { organizationId, propertyId, unitId, amount, reportedCode, createdAt } = payment;
+  const { _id, organizationId, propertyId, unitId, amount, reportedCode, createdAt } = payment;
+  await notify(organizationId, { type: 'payment', id: _id }, async () => {
     const [assigned, managers, property, unit] = await Promise.all([
-      staffEmails(organizationId, ['landlord', 'caretaker'], propertyId),
-      staffEmails(organizationId, ['property_manager']),
+      staffMembers(organizationId, ['landlord', 'caretaker'], propertyId),
+      staffMembers(organizationId, ['property_manager']),
       PropertyModel.findById(propertyId),
       UnitModel.findById(unitId),
     ]);
     const waiting = now.getTime() - createdAt.getTime();
     const withManagers = assigned.length === 0 || waiting >= TELL_MANAGER_AFTER;
-    const to = new Set([...assigned, ...(withManagers ? managers : [])]);
-
     const home = `${property?.name ?? 'a property'}, ${unit?.doorNumber ?? 'unknown unit'}`;
     const reportedAt = createdAt.toISOString().slice(0, 16).replace('T', ' ');
-    const subject = `Payment to confirm: ${home}`;
-    const text = [
-      `The tenant of ${home} says they paid ${amount} with M-Pesa code ${reportedCode ?? 'unknown'}.`,
-      `Reported on ${reportedAt} UTC, ${Math.floor(waiting / DAY)} day(s) ago.`,
-      'Check your M-Pesa statement, then confirm or reject it in MyRentFlow.',
-    ].join('\n\n');
-    await Promise.all([...to].map((address) => mailer.send({ to: address, subject, text })));
-  } catch (error) {
-    logger.error(
-      { err: error, paymentId: payment.id as string },
-      'Telling staff about a payment failed',
-    );
-  }
+    return {
+      to: [...assigned, ...(withManagers ? managers : [])],
+      title: `Payment to confirm: ${home}`,
+      body: [
+        `The tenant of ${home} says they paid ${amount} with M-Pesa code ${reportedCode ?? 'unknown'}.`,
+        `Reported on ${reportedAt} UTC, ${Math.floor(waiting / DAY)} day(s) ago.`,
+        'Check your M-Pesa statement, then confirm or reject it in MyRentFlow.',
+      ].join('\n\n'),
+      emailTopic: 'payments_to_confirm',
+    };
+  });
 }
 
 /** System job: a reminder a day for every report nobody has handled. */

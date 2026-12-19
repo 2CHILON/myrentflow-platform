@@ -8,14 +8,13 @@ import { scopedRepository } from '../access/scoped-repository.js';
 import { ChargeModel } from '../billing/charge.model.js';
 import { MembershipModel } from '../memberships/membership.model.js';
 import { settleBills } from '../payments/allocation.js';
-import { emailTenant } from '../payments/confirmation.js';
 import { kenyanPhone } from '../payments/payment.schemas.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel, type TenancyDocument } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
 import { MoveOutModel, type MoveOutDocument } from './move-out.model.js';
-import { emailStaff, formatDay, homeName } from './move-out-notices.js';
+import { formatDay, homeName, tellStaff, tellTenant } from './move-out-notices.js';
 import type {
   EndTenancyInput,
   GiveNoticeInput,
@@ -151,7 +150,7 @@ export async function giveNotice(scope: Scope, input: GiveNoticeInput) {
     (noticeDays) => date.getTime() < today().getTime() + noticeDays * DAY,
   );
   const early = moveOut.status === 'requested';
-  await emailStaff(
+  await tellStaff(
     moveOut,
     early ? 'Early move-out to approve' : 'Notice given',
     [
@@ -161,7 +160,7 @@ export async function giveNotice(scope: Scope, input: GiveNoticeInput) {
         ? [`That is less than ${moveOut.noticeDays} days' notice. Accept or decline it.`]
         : []),
     ].join('\n\n'),
-    ['caretaker', 'landlord', 'property_manager'],
+    { roles: ['caretaker', 'landlord', 'property_manager'] },
   );
   return toMoveOutView(scope, moveOut);
 }
@@ -185,7 +184,7 @@ export async function endTenancy(scope: Scope, input: EndTenancyInput) {
     () => false,
   );
   const home = await homeName(moveOut);
-  await emailTenant(moveOut, () => ({
+  await tellTenant(moveOut, () => ({
     subject: `Move-out date: ${home}`,
     paragraphs: [
       `${name} set your move-out date to ${formatDay(date)}.`,
@@ -209,7 +208,7 @@ export async function approveEarly(scope: Scope, moveOutId: string) {
     await schedule(updated, session);
     return updated;
   });
-  await emailTenant(moveOut, () => ({
+  await tellTenant(moveOut, () => ({
     subject: 'Your move-out date is accepted',
     paragraphs: [`${approvedByName} accepted ${formatDay(moveOut.moveOutDate)}.`],
   }));
@@ -245,7 +244,7 @@ async function cancel(
 export async function withdraw(scope: Scope, moveOutId: string) {
   const moveOut = await moveOuts(scope).getById(moveOutId);
   const updated = await cancel(moveOut, ['requested'], 'Withdrawn by the tenant');
-  await emailStaff(updated, 'Move-out withdrawn', 'The tenant is staying.');
+  await tellStaff(updated, 'Move-out withdrawn', 'The tenant is staying.');
   return toMoveOutView(scope, updated);
 }
 
@@ -253,7 +252,7 @@ export async function cancelByStaff(scope: Scope, moveOutId: string, reason: str
   const moveOut = await moveOuts(scope).getById(moveOutId);
   const name = await nameOf(scope);
   const updated = await cancel(moveOut, ['requested', 'scheduled'], reason);
-  await emailTenant(updated, () => ({
+  await tellTenant(updated, () => ({
     subject: 'Your move-out was cancelled',
     paragraphs: [
       `${name} cancelled the move-out on ${formatDay(updated.moveOutDate)}.`,
@@ -273,7 +272,7 @@ export async function changeRefundTo(scope: Scope, moveOutId: string, refundTo: 
   );
   if (!updated) throw AppError.conflict('The refund can no longer be changed');
   // Someone with a stolen login could redirect the refund, so the owner is told.
-  await emailTenant(updated, () => ({
+  await tellTenant(updated, () => ({
     subject: 'Where your deposit refund goes was changed',
     paragraphs: [
       `It will now be sent by ${refundTo.method === 'mpesa' ? 'M-Pesa' : 'bank transfer'}.`,
@@ -350,14 +349,14 @@ export async function runMoveOuts(now = new Date()) {
       if (!done) continue;
       result.movedOut += 1;
       const home = await homeName(done);
-      await emailTenant(done, () => ({
+      await tellTenant(done, () => ({
         subject: `You have moved out: ${home}`,
         paragraphs: [
           `You vacated ${home} on ${formatDay(done.moveOutDate)}.`,
           'We are processing your deposit refund. You can follow it in MyRentFlow, where all your records stay available.',
         ],
       }));
-      await emailStaff(
+      await tellStaff(
         done,
         'Moved out, deposit to settle',
         'Inspect the house, enter any deductions, then pay the refund and record it in MyRentFlow.',

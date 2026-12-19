@@ -1,5 +1,9 @@
 import { model, Schema, type InferSchemaType, type HydratedDocument } from 'mongoose';
 
+/** Emails people may turn off. Anything else, such as a receipt, is always sent. */
+export const EMAIL_TOPICS = ['rent_paid', 'payments_to_confirm', 'repairs', 'move_outs'] as const;
+export type EmailTopic = (typeof EMAIL_TOPICS)[number];
+
 /**
  * A person's login identity. It belongs to the person, not to any landlord or
  * organization, and is never deleted automatically (see docs/architecture/multi-tenancy.md).
@@ -14,6 +18,8 @@ const userSchema = new Schema(
     emailVerified: { type: Boolean, default: false },
     mfaEnabled: { type: Boolean, default: true },
     status: { type: String, enum: ['active', 'deleted'], default: 'active' },
+    /** Topics this person gets in the app only. */
+    mutedEmails: { type: [{ type: String, enum: EMAIL_TOPICS }], default: [] },
     /** Sessions issued before this moment are invalid (set on password change). */
     passwordChangedAt: { type: Date },
   },
