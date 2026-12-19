@@ -24,6 +24,8 @@ const unitSchema = new Schema(
     depositAmount: override,
     serviceCharge: override,
     status: { type: String, enum: ['vacant', 'occupied', 'notice_given'], default: 'vacant' },
+    /** Goes up with every meter reading, so that they are handled one at a time. */
+    meterVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
