@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
     "test:watch": "vitest",
-    "mpesa:try": "tsx --env-file-if-exists=.env scripts/try-mpesa.ts"
+    "mpesa:try": "tsx --env-file-if-exists=.env scripts/try-mpesa.ts",
+    "demo": "tsx scripts/demo.ts"
   },
   "dependencies": {
     "@myrentflow/shared": "^0.1.0",
