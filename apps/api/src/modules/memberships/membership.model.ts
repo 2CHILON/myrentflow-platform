@@ -18,6 +18,9 @@ const membershipSchema = new Schema(
     propertyIds: { type: [Types.ObjectId], default: [] },
     tenancyId: { type: Types.ObjectId },
     status: { type: String, enum: ['active', 'ended'], default: 'active' },
+    /** When a manager removed this person, and which manager. */
+    endedAt: { type: Date },
+    endedBy: { type: Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },
 );
