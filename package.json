@@ -20,12 +20,15 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:api": "npm run dev --workspace @myrentflow/api",
-    "mpesa:try": "npm run mpesa:try -w @myrentflow/api --"
+    "mpesa:try": "npm run mpesa:try -w @myrentflow/api --",
+    "dev:web": "npm run dev --workspace @myrentflow/web",
+    "demo:api": "npm run demo --workspace @myrentflow/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",

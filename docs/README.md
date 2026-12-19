@@ -5,7 +5,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | Section | Contents | Status |
 | --- | --- | --- |
 | `product/` | [Requirements per role](product/requirements.md) | Done |
-| `architecture/` | [Overview](architecture/overview.md), [multi-tenancy](architecture/multi-tenancy.md), [data model](architecture/data-model.md), [RBAC matrix](architecture/rbac-matrix.md) | Done |
+| `architecture/` | [Overview](architecture/overview.md), [web app](architecture/web-app.md), [multi-tenancy](architecture/multi-tenancy.md), [data model](architecture/data-model.md), [RBAC matrix](architecture/rbac-matrix.md) | Done |
 | `architecture/adr/` | Architecture Decision Records | Ongoing |
 | `api/` | Endpoint reference: [auth](api/auth.md), [properties](api/properties.md), [invitations and tenancies](api/invitations.md), [stats](api/stats.md), [billing](api/billing.md), [payments](api/payments.md), [payment accounts](api/payment-accounts.md), [meters](api/meters.md), [repairs](api/repairs.md), [moving out](api/move-outs.md), [notifications](api/notifications.md), [reports](api/reports.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
@@ -26,3 +26,4 @@ An ADR is a short note that records one significant decision: the context, the o
 | [0004](architecture/adr/0004-api-libraries-and-tooling.md) | API libraries and tooling (Mongoose, Zod, Pino, Vitest) | Accepted |
 | [0005](architecture/adr/0005-session-tokens.md) | Short-lived access tokens with rotating refresh tokens | Accepted |
 | [0006](architecture/adr/0006-encrypted-payment-keys.md) | Encrypt landlords' payment keys with a key outside the database | Accepted |
+| [0007](architecture/adr/0007-web-app-libraries.md) | Web app libraries (React Router, TanStack Query) | Accepted |

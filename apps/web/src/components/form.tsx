@@ -1,0 +1,89 @@
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Button } from './button';
+import { ErrorMessage } from './feedback';
+
+interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  name: string;
+  hint?: string;
+}
+
+export function Field({ label, hint, ...input }: FieldProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        // 16px text: anything smaller makes iPhones zoom in on the field.
+        className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
+        {...input}
+      />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The 6 digits from an email. Phones show a number pad and can fill the code in. */
+export function CodeField() {
+  return (
+    <Field
+      label="6-digit code"
+      name="code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      pattern="\d{6}"
+      title="6 digits"
+      maxLength={6}
+      required
+    />
+  );
+}
+
+interface FormProps {
+  submitLabel: string;
+  onSubmit: (values: Record<string, string>) => Promise<void>;
+  children: ReactNode;
+}
+
+/** Collects the fields by name, sends them once, and shows what went wrong. */
+export function Form({ submitLabel, onSubmit, children }: FormProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  async function submit(form: HTMLFormElement) {
+    setBusy(true);
+    setError(null);
+    try {
+      const entries = [...new FormData(form)].map(([name, value]) => [name, String(value)]);
+      await onSubmit(Object.fromEntries(entries) as Record<string, string>);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught : new Error('Something went wrong'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit(event.currentTarget);
+      }}
+    >
+      {children}
+      {error && <ErrorMessage error={error} />}
+      <Button type="submit" busy={busy} className="w-full">
+        {submitLabel}
+      </Button>
+    </form>
+  );
+}
