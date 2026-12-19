@@ -32,6 +32,7 @@ Someone without a membership sees their open invitations, or can create an organ
 | --- | --- |
 | Home | the house, what is owed, and after moving out a message that the deposit is being processed |
 | Bills | every bill by month, and all payments with their receipts |
+| Meters | a water and an electricity card: the latest number, the price, and what each reading used and cost |
 | Pay rent | a request on the phone, or the landlord's number and a form for the M-Pesa code, depending on the [payment account](../api/payment-accounts.md) |
 | Payment | follows one payment; looks again every 3 seconds while the PIN is awaited, then becomes the receipt, which can be printed |
 | Repairs | report, follow and discuss repairs |
@@ -47,7 +48,7 @@ A former tenant sees the same pages read-only. The only thing they can still cha
 | Payments | confirm or reject what tenants reported, see who owes, record a payment, undo a mistake |
 | Repairs | the tenant's pages, plus where it is, the cost, its approval and the progress of the work |
 | Tenants | search, contact details, bills, ending a tenancy |
-| Meters | enter a reading and take a wrong one back; property managers also see all readings and prices |
+| Meters | enter a reading, take a wrong one back, see prices and earlier readings |
 | Moving out | answer early notice, deduct damage from the deposit, record the refund |
 | Reports | rent expected and collected, repair costs and refunds, per month |
 
