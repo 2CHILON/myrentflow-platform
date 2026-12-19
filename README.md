@@ -13,6 +13,10 @@
 
 Every user sees only the data their role and property allow.
 
+## Design notes
+
+- **Tenants who already live in a unit:** when a landlord moves an existing tenant onto MyRentFlow, the first bill is the full current month. Older rent and the deposit are not billed, because they were settled before. New tenants pay the deposit and only the days left in their first month. See [how bills are made](docs/api/billing.md#how-bills-are-made).
+
 ## Repository layout
 
 | Path | Purpose |
