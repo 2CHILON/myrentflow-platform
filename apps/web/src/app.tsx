@@ -10,6 +10,7 @@ import { ChooseWorkspacePage } from './pages/choose-workspace-page';
 import { HomePage } from './pages/home-page';
 import { BillsPage } from './pages/tenant/bills-page';
 import { MovingOutPage } from './pages/tenant/moving-out-page';
+import { MyMetersPage } from './pages/tenant/my-meters-page';
 import { PayPage } from './pages/tenant/pay-page';
 import { MorePage } from './pages/more-page';
 import { NotificationsPage } from './pages/notifications-page';
@@ -62,6 +63,7 @@ function SignedIn() {
         {isTenant(current.role) ? (
           <>
             <Route path="/bills" element={<BillsPage />} />
+            <Route path="/meters" element={<MyMetersPage />} />
             <Route path="/pay" element={<PayPage />} />
             <Route path="/moving-out" element={<MovingOutPage />} />
           </>
