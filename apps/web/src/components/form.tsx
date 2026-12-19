@@ -3,6 +3,7 @@ import {
   useState,
   type InputHTMLAttributes,
   type ReactNode,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 import { Button } from './button';
@@ -57,6 +58,38 @@ export function TextArea({ label, ...textarea }: TextAreaProps) {
       />
     </div>
   );
+}
+
+interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  options: readonly (readonly [value: string, label: string])[];
+}
+
+export function Select({ label, options, ...select }: SelectProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block font-medium">
+        {label}
+      </label>
+      <select
+        id={id}
+        className="min-h-11 w-full rounded-lg border border-line bg-surface px-2 text-base"
+        {...select}
+      >
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** A whole amount of money. */
+export function MoneyField(props: FieldProps) {
+  return <Field type="number" inputMode="numeric" min={1} step={1} {...props} />;
 }
 
 /** The 6 digits from an email. Phones show a number pad and can fill the code in. */
