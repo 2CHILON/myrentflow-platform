@@ -1,25 +1,29 @@
-import type { MyHome, OccupancyReport } from '../api/types';
+import { hasPermission } from '@myrentflow/shared';
+import { Link } from 'react-router';
+import type { Bills, MyHome, OccupancyReport } from '../api/types';
+import { ButtonLink } from '../components/button';
 import { Card, Figure, PageTitle } from '../components/card';
 import { Alert, ErrorMessage, Loading } from '../components/feedback';
-import { formatDay, formatMoney } from '../lib/format';
+import { formatDay, formatMoney, isTenant } from '../lib/format';
 import { useWorkspace, useWorkspaceQuery } from '../session/workspace';
 import { Invitations } from './invitations';
 
 export function HomePage() {
   const { user, current } = useWorkspace();
-  const isTenant = current?.role === 'tenant' || current?.role === 'former_tenant';
   return (
     <>
       <PageTitle>Hello, {user.name.split(' ')[0]}</PageTitle>
       <Invitations />
-      {isTenant ? <TenantHome /> : <StaffHome />}
+      {isTenant(current?.role) ? <TenantHome /> : <StaffHome />}
     </>
   );
 }
 
 function TenantHome() {
+  const { current } = useWorkspace();
+  const livesHere = current !== null && hasPermission(current.role, 'payment:create');
   const home = useWorkspaceQuery<MyHome>('/me/home');
-  const bills = useWorkspaceQuery<{ owed: number; credit: number }>('/me/bills');
+  const bills = useWorkspaceQuery<Bills>('/me/bills');
 
   if (home.isPending) return <Loading />;
   if (home.isError) return <ErrorMessage error={home.error} retry={() => void home.refetch()} />;
@@ -37,7 +41,12 @@ function TenantHome() {
         </Alert>
       )}
       {tenancy.status === 'vacated' && (
-        <Alert tone="warn">We are processing your deposit refund.</Alert>
+        <Alert tone="warn">
+          We are processing your deposit refund.{' '}
+          <Link to="/moving-out" className="font-medium underline underline-offset-4">
+            Follow it here
+          </Link>
+        </Alert>
       )}
       <Card title={place}>
         {property.location && (
@@ -48,12 +57,28 @@ function TenantHome() {
         <p className="text-muted">Tenant since {formatDay(tenancy.startDate)}</p>
       </Card>
       {bills.isError && <ErrorMessage error={bills.error} retry={() => void bills.refetch()} />}
+      {bills.data && bills.data.overdue > 0 && (
+        <Alert tone="bad">{formatMoney(bills.data.overdue)} is overdue.</Alert>
+      )}
       {bills.data && (
         <dl className="grid grid-cols-2 gap-3">
           <Figure label="You owe" value={formatMoney(bills.data.owed)} />
           <Figure label="Paid ahead" value={formatMoney(bills.data.credit)} />
         </dl>
       )}
+      <div className="flex flex-wrap gap-3">
+        {livesHere && (
+          <>
+            <ButtonLink to="/pay">Pay rent</ButtonLink>
+            <ButtonLink to="/repairs/new" variant="secondary">
+              Report a repair
+            </ButtonLink>
+          </>
+        )}
+        <ButtonLink to="/moving-out" variant="secondary">
+          {livesHere ? 'Moving out' : 'Your deposit'}
+        </ButtonLink>
+      </div>
     </>
   );
 }

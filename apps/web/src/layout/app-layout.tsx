@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router';
 import { roleNames } from '../lib/format';
 import { useUnreadCount } from '../pages/notifications-page';
 import { useWorkspace } from '../session/workspace';
+import { Account, AccountMenu } from './account';
 import { Logo } from './logo';
 import { menuFor } from './menu';
 
@@ -12,12 +13,13 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh md:flex">
-      <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 md:hidden">
+      <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 md:hidden print:hidden">
         <Logo compact />
         <WorkspaceSwitcher />
+        <AccountMenu />
       </header>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:border-t-0 md:border-r md:p-4">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:overflow-y-auto md:w-64 md:shrink-0 md:border-t-0 md:border-r md:p-4 print:hidden">
         <div className="hidden space-y-4 pb-6 md:block">
           <Logo />
           <WorkspaceSwitcher />
@@ -37,21 +39,24 @@ export function AppLayout() {
                     }`
                   }
                 >
-                  <Icon aria-hidden className="size-5" />
-                  <span>
-                    {label}
+                  <span className="relative">
+                    <Icon aria-hidden className="size-5" />
                     {to === '/notifications' && unread > 0 && (
-                      <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">
+                      <span className="absolute -top-2 left-3 rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-semibold text-white">
                         {unread > 99 ? '99+' : unread}
                         <span className="sr-only"> unread</span>
                       </span>
                     )}
                   </span>
+                  {label}
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
+        <div className="mt-auto hidden border-t border-line pt-4 md:block">
+          <Account />
+        </div>
       </div>
 
       <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-24 md:p-8">

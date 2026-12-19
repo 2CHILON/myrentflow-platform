@@ -6,8 +6,8 @@
 | --- | --- |
 | `api/` | the only code that calls the API, and the shapes of its answers |
 | `session/` | who is signed in, and the chosen workspace |
-| `layout/` | the frame around pages, and the menu |
-| `pages/` | one file per page |
+| `layout/` | the frame around pages, the menu, and the profile with log out |
+| `pages/` | one file per page; `pages/tenant/` holds the pages about one's own home |
 | `components/` | buttons, fields, cards and messages |
 | `index.css` | all colours, as names such as `brand` and `muted` |
 
@@ -26,6 +26,19 @@ A workspace is one membership: a role in one organization. With one, the app ope
 
 Someone without a membership sees their open invitations, or can create an organization.
 
+## The tenant's pages
+
+| Page | What it does |
+| --- | --- |
+| Home | the house, what is owed, and after moving out a message that the deposit is being processed |
+| Bills | every bill by month, and all payments with their receipts |
+| Pay rent | a request on the phone, or the landlord's number and a form for the M-Pesa code, depending on the [payment account](../api/payment-accounts.md) |
+| Payment | follows one payment; looks again every 3 seconds while the PIN is awaited, then becomes the receipt, which can be printed |
+| Repairs | report, follow and discuss repairs |
+| Moving out | give notice, choose where the refund goes, follow the deposit breakdown |
+
+A former tenant sees the same pages read-only. The only thing they can still change is where the refund goes. Pages ask `hasPermission` from `packages/shared`, the same table the API uses, so the two cannot disagree.
+
 ## Design
 
-Phone first: pages are made for a small screen and get wider layouts from 768 pixels, where the menu moves from the bottom to the side. Text in fields is at least 16 pixels, and buttons are at least 44 pixels high.
+Phone first: pages are made for a small screen and get wider layouts from 768 pixels, where the menu moves from the bottom to the side. The profile and log out are on every page: behind the initials at the top on phones, below the menu on computers. Text in fields is at least 16 pixels, and buttons are at least 44 pixels high.

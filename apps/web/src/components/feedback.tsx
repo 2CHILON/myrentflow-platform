@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ApiError } from '../api/client';
 import { Button } from './button';
 
 export function Loading() {
@@ -27,7 +28,11 @@ export function Alert({ tone, children }: { tone: keyof typeof tones; children: 
 export function ErrorMessage({ error, retry }: { error: Error; retry?: () => void }) {
   return (
     <div className="space-y-3">
-      <Alert tone="bad">{error.message}</Alert>
+      <Alert tone="bad">
+        {error instanceof ApiError && error.status === 404
+          ? 'We could not find this. If you have more than one workspace, try the other one.'
+          : error.message}
+      </Alert>
       {retry && (
         <Button variant="secondary" onClick={retry}>
           Try again

@@ -24,7 +24,11 @@ Object.assign(process.env, {
   MONGODB_URI: database.getUri('myrentflow-demo'),
   CORS_ORIGINS: 'http://localhost:5173',
   JWT_ACCESS_SECRET: randomBytes(48).toString('base64url'),
-  MPESA_SANDBOX_CONSUMER_KEY: '', // payments by prompt stay off
+  // Not real keys: the pretend M-Pesa below never contacts Safaricom.
+  MPESA_SANDBOX_CONSUMER_KEY: 'demo',
+  MPESA_SANDBOX_CONSUMER_SECRET: 'demo',
+  MPESA_SANDBOX_PASSKEY: 'demo',
+  MPESA_CALLBACK_BASE_URL: 'https://demo.invalid',
 });
 
 const { default: mongoose } = await import('mongoose');
@@ -33,6 +37,9 @@ const { hashPassword } = await import('../src/lib/password.js');
 const { setMailer } = await import('../src/lib/mailer.js');
 const { signAccessToken } = await import('../src/modules/auth/tokens.js');
 const { MembershipModel } = await import('../src/modules/memberships/membership.model.js');
+const { runMoveOuts } = await import('../src/modules/move-outs/move-out.service.js');
+const { setMpesaGateway } = await import('../src/modules/payments/mpesa-account.js');
+const { handleCallback } = await import('../src/modules/payments/payment.service.js');
 const { UserModel } = await import('../src/modules/users/user.model.js');
 
 await mongoose.connect(process.env.MONGODB_URI!);
@@ -41,6 +48,27 @@ const server = createApp().listen(PORT, '127.0.0.1');
 await new Promise<void>((resolve, reject) => {
   server.once('listening', resolve);
   server.once('error', reject);
+});
+
+/** Pretends that the tenant enters the PIN after 6 seconds. No phone rings, no money moves. */
+let prompts = 0;
+setMpesaGateway({
+  queryPayment: () => Promise.resolve({ state: 'pending' }),
+  requestPayment: (_account, { amount, callbackUrl }) => {
+    prompts += 1;
+    const CheckoutRequestID = `demo-${prompts}`;
+    const [paymentId, token] = callbackUrl.split('/').slice(-2) as [string, string];
+    const Item = [
+      { Name: 'Amount', Value: amount },
+      { Name: 'MpesaReceiptNumber', Value: `TLK7PIN${String(prompts).padStart(3, '0')}` },
+    ];
+    setTimeout(() => {
+      handleCallback(paymentId, token, {
+        Body: { stkCallback: { CheckoutRequestID, ResultCode: 0, CallbackMetadata: { Item } } },
+      }).catch(console.error);
+    }, 6000);
+    return Promise.resolve(CheckoutRequestID);
+  },
 });
 
 setMailer({ send: () => Promise.resolve() }); // quiet while the examples are made
@@ -81,6 +109,8 @@ const tom = await person('Tom Mwangi', '0712000004');
 const amina = await person('Amina Hassan', '0712000005');
 const ian = await person('Ian Kiptoo', '0712000006');
 
+const vera = await person('Vera Achieng', '0712000007');
+
 const { organization } = await mary.call('POST', '/organizations', { name: 'Acme Homes' });
 const { property: sunrise } = await mary.call('POST', '/properties', {
   name: 'Sunrise Apartments',
@@ -105,6 +135,13 @@ await MembershipModel.create([
   },
 ]);
 
+// Sunrise: tenants pay this number and report the code. Palm Court: a request on the phone.
+await mary.call('PUT', '/payment-accounts', {
+  propertyId: sunrise.id,
+  kind: 'paybill',
+  number: '400400',
+});
+
 const { units: sunriseUnits } = await mary.call('GET', `/properties/${sunrise.id}/units`);
 const { units: palmUnits } = await mary.call('GET', `/properties/${palm.id}/units`);
 const invite = async (who: Person, unit: { id: string }, startDate: string) =>
@@ -121,14 +158,16 @@ const moveIn = async (who: Person, unit: { id: string }, startDate: string) =>
 await moveIn(tom, sunriseUnits[0], '2025-03-01');
 await moveIn(amina, sunriseUnits[4], day(-20));
 await moveIn(carol, palmUnits[0], '2024-06-01'); // a caretaker who rents elsewhere
+await moveIn(vera, sunriseUnits[2], '2025-06-01');
 await invite(ian, sunriseUnits[7], day(7)); // not answered yet
 
 const tenancies = (await mary.call('GET', '/tenancies')).tenancies as {
   id: string;
   tenant: { email: string };
 }[];
+const tenancyOf = (who: Person) => tenancies.find(({ tenant }) => tenant.email === who.email)!.id;
 await liam.call('POST', '/payments/records', {
-  tenancyId: tenancies.find(({ tenant }) => tenant.email === tom.email)!.id,
+  tenancyId: tenancyOf(tom),
   amount: 8_000,
   mpesaCode: 'TLJ7DEMO01',
 });
@@ -140,6 +179,22 @@ const { repair } = await tom.call('POST', '/repairs', {
 // Carol has two memberships, so she would have to choose one; Liam answers instead.
 await liam.call('POST', `/repairs/${repair.id}/comments`, { body: 'Carol will look at it today.' });
 await amina.call('POST', '/move-outs', { moveOutDate: day(45), reason: 'New job in Kisumu' });
+
+// Vera moved out: the deposit is being settled.
+await liam.call('POST', '/payments/records', {
+  tenancyId: tenancyOf(vera),
+  amount: 12_800,
+  mpesaCode: 'TLJ7DEMO03',
+});
+const { moveOut } = await liam.call('POST', '/move-outs/by-staff', {
+  tenancyId: tenancyOf(vera),
+  moveOutDate: day(0),
+  reason: 'Moving to a bigger house',
+});
+await runMoveOuts(new Date(Date.now() + 2 * 86_400_000));
+await liam.call('PUT', `/move-outs/${moveOut.id}/deductions`, {
+  deductions: [{ reason: 'Broken wall switches', amount: 5_000 }],
+});
 
 setMailer({
   send: ({ to, subject, text }) => {
@@ -153,9 +208,11 @@ The demo is ready. Open http://localhost:5173 (start it with: npm run dev:web)
 
   mary@demo.test    property manager, sees both properties
   liam@demo.test    landlord of Sunrise Apartments
-  carol@demo.test   caretaker, and a tenant somewhere else: switch between the two
-  tom@demo.test     tenant
+  carol@demo.test   caretaker, and a tenant somewhere else: switch between the two.
+                    As a tenant she pays by a (pretend) M-Pesa request
+  tom@demo.test     tenant who pays a Paybill, then reports the M-Pesa code
   amina@demo.test   tenant who is moving out
+  vera@demo.test    moved out, the deposit is being settled
   ian@demo.test     invited, has not answered yet
 
   Password for everyone: ${PASSWORD}

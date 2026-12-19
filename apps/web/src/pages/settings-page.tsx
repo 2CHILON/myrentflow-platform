@@ -2,10 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client';
 import type { EmailSettings } from '../api/types';
-import { Button } from '../components/button';
 import { Card, PageTitle } from '../components/card';
-import { ErrorMessage, Loading } from '../components/feedback';
-import { useSession } from '../session/session';
+import { Alert, ErrorMessage, Loading } from '../components/feedback';
+import { Field, Form } from '../components/form';
 import { useWorkspace } from '../session/workspace';
 
 const topics: { key: keyof EmailSettings; label: string; staffOnly?: boolean }[] = [
@@ -16,23 +15,56 @@ const topics: { key: keyof EmailSettings; label: string; staffOnly?: boolean }[]
 ];
 
 export function SettingsPage() {
-  const { user } = useWorkspace();
-  const { signOut } = useSession();
-  const [error, setError] = useState<Error | null>(null);
   return (
     <>
-      <PageTitle>Settings</PageTitle>
-      <Card title="Your account">
-        <p>{user.name}</p>
-        <p className="text-muted">{user.email}</p>
-        {user.phone && <p className="text-muted">{user.phone}</p>}
-      </Card>
+      <PageTitle>Profile and settings</PageTitle>
+      <Profile />
       <EmailChoices />
-      {error && <ErrorMessage error={error} />}
-      <Button variant="secondary" onClick={() => void signOut().catch(setError)}>
-        Log out
-      </Button>
     </>
+  );
+}
+
+function Profile() {
+  const { user } = useWorkspace();
+  const queryClient = useQueryClient();
+  const [saved, setSaved] = useState(false);
+  return (
+    <Card title="Your profile">
+      <Form
+        submitLabel="Save"
+        onSubmit={async ({ name, phone }) => {
+          setSaved(false);
+          await api('/me', { method: 'PATCH', body: { name, phone } });
+          await queryClient.invalidateQueries({ queryKey: ['me'] });
+          setSaved(true);
+        }}
+      >
+        <Field
+          label="Full name"
+          name="name"
+          autoComplete="name"
+          defaultValue={user.name}
+          maxLength={120}
+          required
+        />
+        <Field
+          label="Phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          defaultValue={user.phone ?? ''}
+          maxLength={20}
+          hint="Your M-Pesa number, e.g. 0712345678"
+        />
+        <div>
+          <p className="font-medium">Email</p>
+          <p className="text-muted wrap-anywhere">
+            {user.email}. You log in with it, so it cannot be changed here yet.
+          </p>
+        </div>
+        {saved && <Alert tone="good">Saved.</Alert>}
+      </Form>
+    </Card>
   );
 }
 

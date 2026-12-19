@@ -60,7 +60,11 @@ export async function getMyHome(scope: Scope) {
 
   return {
     tenancy: toTenancyView(tenancy),
-    property: { name: property?.name ?? null, location: property?.location ?? null },
+    property: {
+      name: property?.name ?? null,
+      location: property?.location ?? null,
+      noticeDays: property?.noticeDays ?? null,
+    },
     unit: { doorNumber: unit?.doorNumber ?? null, floor: unit?.floor ?? null },
     images:
       scope.role === 'tenant'

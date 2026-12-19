@@ -54,12 +54,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Loads data of the current workspace. The key keeps workspaces apart in the cache. */
-export function useWorkspaceQuery<T>(path: string) {
+/**
+ * Loads data of the current workspace. The key keeps workspaces apart in the
+ * cache. Saved answers are shown at once but always checked again, because a
+ * bill or repair may have changed since the last look.
+ */
+export function useWorkspaceQuery<T>(
+  path: string,
+  options: { refetchInterval?: (data: T | undefined) => number | false } = {},
+) {
+  const { refetchInterval } = options;
   const { current } = useWorkspace();
   return useQuery({
     queryKey: ['workspace', current?.id, path],
     queryFn: () => api<T>(path),
     enabled: current !== null,
+    staleTime: 0,
+    refetchInterval: ({ state }) => refetchInterval?.(state.data) ?? false,
   });
 }
