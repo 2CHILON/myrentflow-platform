@@ -10,6 +10,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
 import { propertyRouter, unitRouter } from './modules/properties/property.routes.js';
+import { statsRouter } from './modules/stats/stats.routes.js';
 import { myHomeRouter, tenancyRouter } from './modules/tenancies/tenancy.routes.js';
 import { meRouter } from './modules/users/me.routes.js';
 import { healthRouter } from './routes/health.js';
@@ -42,6 +43,7 @@ export function createApp() {
   app.use('/units', unitRouter);
   app.use('/invitations', invitationRouter);
   app.use('/tenancies', tenancyRouter);
+  app.use('/stats', statsRouter);
 
   // Further feature routers (billing, repairs, ...) are mounted here.
 
