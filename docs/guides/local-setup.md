@@ -62,6 +62,16 @@ curl http://localhost:4000/health
 
 Login codes and other emails are printed in this console until email sending is connected.
 
+## M-Pesa sandbox
+
+Optional: without it the API runs normally, with payments switched off. The sandbox uses test money only.
+
+1. On the [Daraja portal](https://developer.safaricom.co.ke), create a sandbox app with **Lipa Na M-Pesa Sandbox** and **M-Pesa Sandbox** ticked.
+2. In `apps/api/.env`, fill in `MPESA_SANDBOX_CONSUMER_KEY` and `MPESA_SANDBOX_CONSUMER_SECRET` from the app, and `MPESA_SANDBOX_PASSKEY` from the portal's M-Pesa Express test credentials. Never commit or share them.
+3. Run `npm run mpesa:try -- 0712345678` with your own number. It needs no database and says whether the credentials work.
+
+`MPESA_CALLBACK_BASE_URL` is the address Safaricom sends confirmations to. It cannot reach `localhost`, so leave the example value in place while developing: the API asks Safaricom for the result instead, which takes a minute or two.
+
 ## Everyday commands
 
 Run these from the repository root:
@@ -70,6 +80,7 @@ Run these from the repository root:
 | --- | --- |
 | `npm run dev:api` | Start the API in watch mode |
 | `npm test` | Run all tests |
+| `npm run mpesa:try -- 0712345678` | Send a test M-Pesa prompt through the sandbox |
 | `npm run lint` | Check code for common mistakes (ESLint) |
 | `npm run format` | Format code (Prettier) |
 | `npm run typecheck` | Check TypeScript types without building |
