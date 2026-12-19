@@ -143,6 +143,16 @@ Requires `Authorization: Bearer <accessToken>`.
 An empty `memberships` list means the user has no home or workspace yet ("No home yet").
 **401** `UNAUTHORIZED` (missing or invalid token), `TOKEN_EXPIRED` (refresh and retry), or `SESSION_EXPIRED` (log in again).
 
+### `PATCH /me`
+
+```json
+{ "name": "Amina Otieno", "phone": "0712345678" }
+```
+
+Changes the signed-in person's own profile. A field left out stays as it is, and an empty `phone` removes the number. **200** `{ "user": { ... } }`. **400** for anything else, such as `email`: it is the login, so changing it needs a confirmation of the new address, which is not built yet.
+
+Receipts and records keep the name of the staff member as it was when they were made.
+
 ## Choosing a membership: `X-Membership-Id`
 
 Routes that touch organization data act under one membership. Send its id from `GET /me` in the `X-Membership-Id` header. It can be left out when the user has exactly one active membership.
