@@ -176,7 +176,7 @@ describe('a wrong reading', () => {
 });
 
 describe('who sees the meters', () => {
-  it('gives managers every unit, and keeps other people out', async () => {
+  it('gives staff every unit of their properties, and keeps other people out', async () => {
     await read(100);
     const url = `/meters?propertyId=${home.propertyId}`;
 
@@ -189,11 +189,72 @@ describe('who sees the meters', () => {
 
     const other = await newHome();
     const elsewhere = await staff(home.organizationId, 'caretaker', []);
-    expect((await call(caretaker, 'get', url)).status).toBe(403);
+    expect((await call(caretaker, 'get', url)).body).toEqual(res.body);
+    const history = `/meters/${home.unitId}/readings`;
+    expect((await call(caretaker, 'get', history)).body.readings).toHaveLength(1);
+    for (const address of [url, history]) {
+      expect((await call(elsewhere, 'get', address)).status).toBe(404);
+      expect((await call(home.tenant, 'get', address)).status).toBe(403);
+    }
     expect((await call(other.manager, 'get', url)).status).toBe(404);
     expect((await read(110, {}, other.manager)).status).toBe(404);
     expect((await read(110, {}, elsewhere)).status).toBe(404);
     expect((await read(110, {}, home.tenant)).status).toBe(403);
+  });
+});
+
+describe('GET /me/meters', () => {
+  const mine = async (user = home.tenant) => (await call(user, 'get', '/me/meters')).body;
+
+  it('shows the tenant each reading with its usage and bill', async () => {
+    await read(100);
+    await read(112.5);
+    const { water, electricity } = await mine();
+    expect(water).toMatchObject({
+      price: 150,
+      readings: [
+        { value: 112.5, usage: 12.5, bill: { amount: 1_875, status: 'unpaid', period: thisMonth } },
+        { value: 100, usage: null, bill: null },
+      ],
+    });
+    expect(water.readings[0]).not.toHaveProperty('recordedBy');
+    expect(electricity).toEqual({ price: 25.5, readings: [] });
+  });
+
+  it('leaves out readings that were taken back', async () => {
+    await read(100);
+    const wrong = await read(1_100);
+    await call(caretaker, 'post', `/meters/readings/${wrong.body.reading.id}/void`)
+      .send({ reason: 'Typed one digit too many' })
+      .expect(200);
+    expect((await mine()).water.readings).toMatchObject([{ value: 100 }]);
+  });
+
+  it('never shows what others used before or after the tenant', async () => {
+    await read(100, { readAt: '2021-01-01' });
+    await read(150, { readAt: '2022-01-10' }); // 50 units, partly by someone else
+    await read(160, { readAt: '2022-02-10' });
+    await read(170, { readAt: '2022-03-10' });
+    const dates = { startDate: new Date('2022-01-01'), moveOutDate: new Date('2022-02-28') };
+    await TenancyModel.updateOne({}, dates);
+
+    expect((await mine()).water.readings).toMatchObject([
+      { value: 160, usage: 10 },
+      { value: 150, usage: null },
+    ]);
+  });
+
+  it('stays open to former tenants, without the price of today', async () => {
+    await read(100);
+    await MembershipModel.updateOne({ userId: home.tenant.id }, { role: 'former_tenant' });
+    expect((await mine()).water).toMatchObject({ price: null, readings: [{ value: 100 }] });
+  });
+
+  it('is not for staff, and never shows another home', async () => {
+    await read(100);
+    const other = await newHome();
+    expect((await call(caretaker, 'get', '/me/meters')).status).toBe(404);
+    expect((await mine(other.tenant)).water.readings).toEqual([]);
   });
 });
 
