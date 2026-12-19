@@ -1,8 +1,10 @@
-import type { ClientSession } from 'mongoose';
+import mongoose, { type ClientSession } from 'mongoose';
 import { AppError } from '../../errors/app-error.js';
 import { logger } from '../../lib/logger.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
+import { settleBills } from '../payments/allocation.js';
+import { PaymentModel } from '../payments/payment.model.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel, type TenancyDocument } from '../tenancies/tenancy.model.js';
@@ -11,7 +13,7 @@ import { missingBills, toPeriod } from './bill-calculator.js';
 import { ChargeModel, isOverdue, toChargeView, type ChargeDocument } from './charge.model.js';
 
 /**
- * Creates the bills a tenancy is missing. Safe to repeat: each bill is an
+ * Creates the bills a tenancy is missing, then pays them from any credit. Safe to repeat: each bill is an
  * "insert only if absent" (upsert), and `billedThrough` is saved last, so a
  * run that stops halfway is simply finished by the next one.
  */
@@ -39,6 +41,8 @@ export async function billTenancy(
       options,
     );
   }
+  if (session) await settleBills(tenancyId, session);
+  else await mongoose.connection.transaction((own) => settleBills(tenancyId, own));
   await TenancyModel.updateOne({ _id: tenancyId }, { billedThrough }, options);
 }
 
@@ -87,7 +91,12 @@ export async function getBills(scope: Scope, tenancyId: string) {
   const charges = await chargesIn(scope)
     .find({ tenancyId: tenancy._id })
     .sort({ period: -1, type: 1 });
-  return { ...summarize(charges), charges: charges.map(toChargeView) };
+  const withCredit = await PaymentModel.find({ tenancyId: tenancy._id, unallocated: { $gt: 0 } });
+  return {
+    ...summarize(charges),
+    credit: withCredit.reduce((sum, payment) => sum + payment.unallocated, 0),
+    charges: charges.map(toChargeView),
+  };
 }
 
 export function getMyBills(scope: Scope) {
