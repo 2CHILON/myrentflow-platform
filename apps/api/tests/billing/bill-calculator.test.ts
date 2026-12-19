@@ -62,6 +62,14 @@ describe('missingBills', () => {
     expect(brief(tenancy(), '2027-01-10', 5, 310)).toContain('2027-01 garbage 120 due 2027-01-20');
   });
 
+  it('bills the move-out month, and nothing after it', () => {
+    const leaving = tenancy({ billedThrough: '2027-01', moveOutDate: new Date('2027-02-28') });
+
+    expect(brief(leaving, '2027-02-10')).toHaveLength(2);
+    expect(brief({ ...leaving, billedThrough: '2027-02' }, '2027-03-01')).toEqual([]);
+    expect(brief(leaving, '2027-04-10')).toHaveLength(2); // the server was off in February
+  });
+
   it('makes no bill for a zero amount', () => {
     const free = tenancy({ terms: { ...terms, depositAmount: 0, serviceCharge: 0 } });
 
