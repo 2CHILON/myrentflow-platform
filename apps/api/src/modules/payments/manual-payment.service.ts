@@ -168,6 +168,9 @@ export async function reversePayment(scope: Scope, paymentId: string, reason: st
   if (original.status !== 'confirmed') {
     throw AppError.conflict('Only a confirmed payment can be reversed');
   }
+  if (original.method === 'deposit') {
+    throw AppError.conflict('This was paid from the deposit when the tenant moved out');
+  }
   if (!original.recordedBy) {
     throw AppError.conflict('Safaricom confirmed this payment itself; it cannot be reversed here');
   }
