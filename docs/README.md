@@ -7,7 +7,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | `product/` | [Requirements per role](product/requirements.md) | Done |
 | `architecture/` | [Overview](architecture/overview.md), [multi-tenancy](architecture/multi-tenancy.md), [data model](architecture/data-model.md), [RBAC matrix](architecture/rbac-matrix.md) | Done |
 | `architecture/adr/` | Architecture Decision Records | Ongoing |
-| `api/` | Endpoint reference: [auth](api/auth.md), [properties](api/properties.md), [invitations and tenancies](api/invitations.md), [stats](api/stats.md), [billing](api/billing.md), [payments](api/payments.md), [payment accounts](api/payment-accounts.md), [meters](api/meters.md), [repairs](api/repairs.md), [reports](api/reports.md) | Started |
+| `api/` | Endpoint reference: [auth](api/auth.md), [properties](api/properties.md), [invitations and tenancies](api/invitations.md), [stats](api/stats.md), [billing](api/billing.md), [payments](api/payments.md), [payment accounts](api/payment-accounts.md), [meters](api/meters.md), [repairs](api/repairs.md), [moving out](api/move-outs.md), [reports](api/reports.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
 | `deployment/` | AWS setup, cost budget | Planned (`aws-infra` branch) |
 | `assets/` | Diagrams and screenshots | Collected as we go |
