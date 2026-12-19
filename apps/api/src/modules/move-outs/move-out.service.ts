@@ -63,6 +63,7 @@ export async function toMoveOutView(scope: Scope, moveOut: MoveOutDocument) {
       refund: settlement.refund,
       stillOwed: settlement.stillOwed,
       depositAssumed: moveOut.depositAssumed,
+      deductions: moveOut.deductions.map(({ reason, amount }) => ({ reason, amount })),
     },
     refund: moveOut.refund
       ? {
