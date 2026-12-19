@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { today } from '../src/lib/format';
@@ -250,6 +250,33 @@ describe('moving out', () => {
       method: 'mpesa',
       phone: '0712345678',
     });
+  });
+});
+
+describe('meters', () => {
+  it('shows what was used, what it cost, and where counting began', async () => {
+    const meter = { previous: 100, current: 112.5, usage: 12.5, rate: 150 };
+    const bill = { ...charge, type: 'water', amount: 1875, meter };
+    routes['GET /me/meters'] = {
+      water: {
+        price: 150,
+        readings: [
+          { id: 'm2', value: 112.5, readAt: '2027-01-31', usage: 12.5, bill },
+          { id: 'm1', value: 100, readAt: '2026-12-31', usage: null, bill: null },
+        ],
+      },
+      electricity: { price: 0, readings: [] },
+    };
+    open('/meters');
+    const water = within(await screen.findByRole('region', { name: 'Water' }));
+    expect(water.getByText('KES 150 per unit')).toBeTruthy();
+    expect(water.getByText('12.5 units used')).toBeTruthy();
+    expect(water.getByText('KES 1,875')).toBeTruthy();
+    expect(water.getByText('To pay')).toBeTruthy();
+    expect(water.getByText('Starting number')).toBeTruthy();
+    const electricity = within(screen.getByRole('region', { name: 'Electricity' }));
+    expect(electricity.getByText('No readings yet')).toBeTruthy();
+    expect(electricity.getByText('Not billed through MyRentFlow')).toBeTruthy();
   });
 });
 
