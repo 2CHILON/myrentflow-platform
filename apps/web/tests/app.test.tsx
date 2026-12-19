@@ -37,10 +37,32 @@ describe('signing in', () => {
   });
 
   it('returns to the login page after logging out', async () => {
-    routes['GET /me/notifications/settings'] = { emails: { repairs: true } };
-    open('/settings');
-    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+    open();
+    // Once for phones and once for computers; the screen size decides which one shows.
+    const [button] = await screen.findAllByRole('button', { name: 'Log out', hidden: true });
+    await userEvent.click(button!);
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeTruthy();
+  });
+});
+
+describe('profile', () => {
+  it('saves a new name and shows it in the menu', async () => {
+    routes['GET /me/notifications/settings'] = { emails: { repairs: true } };
+    routes['PATCH /me'] = {};
+    open('/settings');
+
+    const name = await screen.findByLabelText('Full name');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Carol Mwende');
+    routes['GET /me'] = { user: { ...user, name: 'Carol Mwende' }, memberships: [caretaker] };
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(screen.getAllByText('Carol Mwende').length).toBeGreaterThan(0);
+    expect(requests.find(({ key }) => key === 'PATCH /me')?.body).toEqual({
+      name: 'Carol Mwende',
+      phone: user.phone,
+    });
   });
 });
 
