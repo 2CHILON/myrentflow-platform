@@ -51,8 +51,9 @@ A former tenant sees the same pages read-only. The only thing they can still cha
 | Meters | enter a reading, take a wrong one back, see prices and earlier readings |
 | Moving out | answer early notice, deduct damage from the deposit, record the refund |
 | Reports | rent expected and collected, repair costs and refunds, per month |
+| Staff | property managers only: who looks after which property, change that, remove someone |
 
-Both roles use the same pages. `hasPermission` leaves out what a caretaker may not do, such as approving a cost, and the API leaves the money out of move-outs for them. On phones, Tenants, Meters, Moving out and Reports are behind "More".
+Both roles use the same pages. `hasPermission` leaves out what a caretaker may not do, such as approving a cost, and the API leaves the money out of move-outs for them. On phones, Tenants, Meters, Moving out, Reports and Staff are behind "More".
 
 The API answers with ids. `components/who.tsx` turns them into names; a page with many of them still asks only once, because React Query shares one request between components that need the same address. After every change, `useReload` fetches whatever is on the screen again.
 
