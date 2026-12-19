@@ -36,6 +36,8 @@ const tenancySchema = new Schema(
     },
     /** Last month billed, e.g. "2027-01"; kept by the billing module. */
     billedThrough: { type: String },
+    /** Goes up whenever bills are settled, so that happens one at a time. */
+    ledgerVersion: { type: Number, default: 0 },
     status: { type: String, enum: TENANCY_STATUSES, default: 'active' },
   },
   { timestamps: true },
