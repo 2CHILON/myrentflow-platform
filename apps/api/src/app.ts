@@ -10,6 +10,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { meterRouter, myMetersRouter } from './modules/meters/meter.routes.js';
+import { staffRouter } from './modules/memberships/staff.routes.js';
 import { moveOutRouter } from './modules/move-outs/move-out.routes.js';
 import { notificationRouter } from './modules/notifications/notification.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
@@ -60,6 +61,7 @@ export function createApp() {
   app.use('/properties', propertyRouter);
   app.use('/units', unitRouter);
   app.use('/invitations', invitationRouter);
+  app.use('/staff', staffRouter);
   app.use('/tenancies', tenancyRouter);
   app.use('/stats', statsRouter);
   app.use('/balances', balanceRouter);
