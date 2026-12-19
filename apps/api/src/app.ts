@@ -10,11 +10,18 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
+import { mpesaCallbackRouter, paymentRouter } from './modules/payments/payment.routes.js';
 import { propertyRouter, unitRouter } from './modules/properties/property.routes.js';
 import { statsRouter } from './modules/stats/stats.routes.js';
 import { myHomeRouter, tenancyRouter } from './modules/tenancies/tenancy.routes.js';
 import { meRouter } from './modules/users/me.routes.js';
 import { healthRouter } from './routes/health.js';
+
+/** M-Pesa confirmation addresses contain a secret, which must not reach the logs. */
+export function hideCallbackSecret<T extends { url: string }>(req: T) {
+  if (!req.url.startsWith('/callbacks/')) return req;
+  return { ...req, url: '/callbacks/[REDACTED]', params: undefined };
+}
 
 /**
  * Builds the Express application without starting it. Keeping "build" separate from
@@ -32,7 +39,8 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser()); // fills req.cookies (refresh token)
-  app.use(pinoHttp({ logger })); // one log line per request, adds req.log
+  // One log line per request, adds req.log.
+  app.use(pinoHttp({ logger, serializers: { req: hideCallbackSecret } }));
 
   app.use('/health', healthRouter);
   app.use('/auth', authRouter);
@@ -47,8 +55,10 @@ export function createApp() {
   app.use('/tenancies', tenancyRouter);
   app.use('/stats', statsRouter);
   app.use('/balances', balanceRouter);
+  app.use('/payments', paymentRouter);
+  app.use('/callbacks/mpesa', mpesaCallbackRouter);
 
-  // Further feature routers (payments, repairs, ...) are mounted here.
+  // Further feature routers (repairs, move-out, ...) are mounted here.
 
   app.use(notFoundHandler);
   app.use(errorHandler); // must be last
