@@ -35,7 +35,7 @@ const utilitiesSchema = new Schema(
 );
 
 /** An image slot. Uploading to S3 is added in the aws-infra branch. */
-const imageSchema = new Schema(
+export const imageSchema = new Schema(
   {
     key: { type: String, required: true }, // S3 object key
     caption: { type: String, maxlength: 200 },
