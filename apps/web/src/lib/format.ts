@@ -42,6 +42,16 @@ export const chargeNames: Record<ChargeType, string> = {
   garbage: 'Garbage',
 };
 
+/** "Carol Njeri" becomes "CN". */
+export const initials = (name: string) => {
+  const words = name.trim().split(/\s+/);
+  const letters = words.length > 1 ? [words[0], words.at(-1)] : [words[0]];
+  return letters
+    .map((word) => [...(word ?? '')][0] ?? '')
+    .join('')
+    .toUpperCase();
+};
+
 export const formatMoney = (amount: number) => `KES ${amount.toLocaleString('en-KE')}`;
 
 /** Today, or so many days later, as the API and date fields write it: "2027-01-31". */
