@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { AppError } from '../../errors/app-error.js';
 import { authenticate, currentUserId } from '../../middleware/authenticate.js';
+import { validateBody } from '../../middleware/validate.js';
 import { MembershipModel } from '../memberships/membership.model.js';
 import { OrganizationModel } from '../organizations/organization.model.js';
 import { toPublicUser, UserModel } from './user.model.js';
@@ -36,4 +38,31 @@ meRouter.get('/', async (req, res) => {
       },
     })),
   });
+});
+
+/**
+ * A field left out stays as it is; an empty phone removes the number. The email
+ * is not here: it is the login, so a new one must be confirmed first.
+ */
+const profileSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Name is required').max(120).optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?[\d\s-]{7,20})?$/, 'Enter a phone number, e.g. 0712345678')
+    .optional(),
+});
+
+meRouter.patch('/', validateBody(profileSchema), async (req, res) => {
+  const { name, phone } = req.body as z.infer<typeof profileSchema>;
+  const user = await UserModel.findByIdAndUpdate(
+    currentUserId(req),
+    {
+      $set: { ...(name ? { name } : {}), ...(phone ? { phone } : {}) },
+      ...(phone === '' ? { $unset: { phone: 1 } } : {}),
+    },
+    { returnDocument: 'after' },
+  );
+  if (!user) throw AppError.unauthorized();
+  res.json({ user: toPublicUser(user) });
 });
