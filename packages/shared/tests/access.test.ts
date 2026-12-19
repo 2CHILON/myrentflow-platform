@@ -44,7 +44,9 @@ describe('role permissions (docs/architecture/rbac-matrix.md)', () => {
     ['caretaker', 'tenant:invite', false],
     ['landlord', 'tenant:invite', true],
     ['landlord', 'membership:manage', false],
-    ['landlord', 'meter:read', false],
+    ['caretaker', 'meter:read', true],
+    ['landlord', 'meter:read', true],
+    ['tenant', 'meter:read', false],
     ['property_manager', 'lease_terms:manage', true],
   ] as const)('%s → %s: %s', (role, permission, expected) => {
     expect(hasPermission(role, permission)).toBe(expected);
