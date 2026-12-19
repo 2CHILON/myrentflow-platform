@@ -17,6 +17,23 @@ const rentDefaultsSchema = new Schema(
   { _id: false },
 );
 
+const rate = {
+  type: Number,
+  min: 0,
+  default: 0,
+  validate: (value: number) => Number.isInteger(Math.round(value * 1e6) / 1e4), // 2 decimals
+};
+
+/** Utility prices; 0 means "not billed through MyRentFlow". */
+const utilitiesSchema = new Schema(
+  {
+    waterRate: rate, // per unit on the meter
+    electricityRate: rate,
+    garbageFee: { ...money, default: 0 }, // per month
+  },
+  { _id: false },
+);
+
 /** An image slot. Uploading to S3 is added in the aws-infra branch. */
 const imageSchema = new Schema(
   {
@@ -41,6 +58,7 @@ const propertySchema = new Schema(
       unitsPerFloor: { type: Number, required: true, min: 1, max: 50 },
     },
     defaults: { type: rentDefaultsSchema, required: true },
+    utilities: { type: utilitiesSchema, default: () => ({}), required: true },
     /** Day of the month rent is due; at most 28, so that every month has it. */
     rentDueDay: { type: Number, min: 1, max: 28, validate: Number.isInteger, default: 5 },
     images: { type: [imageSchema], default: [] },
