@@ -201,12 +201,24 @@ await liam.call('POST', `/repairs/${repair.id}/comments`, { body: 'Carol will lo
 await amina.call('POST', '/move-outs', { moveOutDate: day(45), reason: 'New job in Kisumu' });
 await dan.call('POST', '/move-outs', { moveOutDate: day(10), reason: 'Family matter' }); // too early
 
-// Last month's numbers on Tom's meters; only the water has been read again.
-const readMeter = (type: string, value: number, offset: number) =>
-  liam.call('POST', `/meters/${sunriseUnits[0].id}/readings`, { type, value, readAt: day(offset) });
-await readMeter('water', 100, -30);
-await readMeter('electricity', 2_400, -30);
-await readMeter('water', 112.5, 0);
+// Tom's meters, read once a month; this month only the water has been read.
+const now = new Date();
+const readMeter = (type: string, value: number, monthsAgo: number) =>
+  liam.call('POST', `/meters/${sunriseUnits[0].id}/readings`, {
+    type,
+    value,
+    readAt: monthsAgo
+      ? new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 5))
+          .toISOString()
+          .slice(0, 10)
+      : day(0),
+  });
+for (const [index, value] of [72, 81.5, 89, 100, 112.5].entries()) {
+  await readMeter('water', value, 4 - index);
+}
+for (const [index, value] of [2_215, 2_280, 2_328, 2_400].entries()) {
+  await readMeter('electricity', value, 4 - index);
+}
 
 // Vera moved out: the deposit is being settled.
 await liam.call('POST', '/payments/records', {

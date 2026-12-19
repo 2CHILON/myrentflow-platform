@@ -2,6 +2,7 @@ import type { Charge } from '../api/types';
 import { chargeNames, formatDay, formatMoney, formatMonth } from '../lib/format';
 import { Badge } from './badge';
 import { Card } from './card';
+import { MeterIcon } from './meter-icon';
 
 /** Bills by month, newest first, for the tenant and for staff. */
 export function BillList({ charges }: { charges: Charge[] }) {
@@ -26,12 +27,21 @@ export function BillList({ charges }: { charges: Charge[] }) {
   ));
 }
 
+export function BillStatus({ charge: { status, overdue } }: { charge: Charge }) {
+  if (status === 'paid') return <Badge tone="good">Paid</Badge>;
+  if (overdue) return <Badge tone="bad">Overdue</Badge>;
+  return <Badge tone="warn">{status === 'partly_paid' ? 'Partly paid' : 'To pay'}</Badge>;
+}
+
 function Bill({ charge }: { charge: Charge }) {
-  const { type, amount, amountPaid, status, dueDate, overdue, meter } = charge;
+  const { type, amount, amountPaid, status, dueDate, meter } = charge;
   return (
     <li className="flex justify-between gap-4 py-3">
       <div>
-        <p className="font-medium">{chargeNames[type]}</p>
+        <p className="font-medium">
+          {(type === 'water' || type === 'electricity') && <MeterIcon type={type} />}{' '}
+          {chargeNames[type]}
+        </p>
         {meter && (
           <p className="text-sm text-muted">
             {meter.previous} to {meter.current}: {meter.usage} units at {formatMoney(meter.rate)}
@@ -44,11 +54,7 @@ function Bill({ charge }: { charge: Charge }) {
       </div>
       <div className="shrink-0 space-y-1 text-right">
         <p className="tabular-nums">{formatMoney(amount)}</p>
-        {status === 'paid' && <Badge tone="good">Paid</Badge>}
-        {status !== 'paid' && overdue && <Badge tone="bad">Overdue</Badge>}
-        {status !== 'paid' && !overdue && (
-          <Badge tone="warn">{status === 'partly_paid' ? 'Partly paid' : 'To pay'}</Badge>
-        )}
+        <BillStatus charge={charge} />
       </div>
     </li>
   );

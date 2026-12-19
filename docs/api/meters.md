@@ -4,10 +4,30 @@ Water and electricity are billed from meter readings; garbage is a fixed amount 
 
 | Endpoint | Permission | Result |
 | --- | --- | --- |
-| `GET /meters?propertyId=` | `meter:read` (property managers) | the prices, and the latest reading of every unit |
+| `GET /me/meters` | `charge:read` (tenants and former tenants) | the tenant's own readings, usage and bills |
+| `GET /meters?propertyId=` | `meter:read` (caretakers, landlords, property managers) | the prices, and the latest reading of every unit |
 | `GET /meters/:unitId/readings` | `meter:read` | the latest 200 readings of one unit, voided ones included |
 | `POST /meters/:unitId/readings` | `meter:record` (caretakers, landlords, property managers) | saves a reading and makes the bill |
 | `POST /meters/readings/:readingId/void` | `meter:record` | takes back a wrong reading and its bill |
+
+Staff only reach the properties they look after.
+
+### `GET /me/meters`
+
+```json
+{
+  "water": {
+    "price": 150,
+    "readings": [
+      { "id": "...", "value": 112.5, "readAt": "2027-01-31T00:00:00.000Z", "usage": 12.5, "bill": { "type": "water", "amount": 1875, "status": "unpaid", "...": "..." } },
+      { "id": "...", "value": 100, "readAt": "2026-12-31T00:00:00.000Z", "usage": null, "bill": null }
+    ]
+  },
+  "electricity": { "price": 25.5, "readings": [] }
+}
+```
+
+Newest first; `bill` has the same shape as in [`GET /me/bills`](billing.md). Readings belong to the unit, not to the tenant, so only those from the tenant's start date to their move-out date are returned. The first of them has no `usage`, because it counts from a reading before their time. Voided readings are left out. `price` is the price today, and `null` for former tenants.
 
 ## Prices
 

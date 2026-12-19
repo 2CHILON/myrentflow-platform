@@ -33,7 +33,7 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 | `stats:occupancy` (tenants, growth, vacancies) | ➖ | ➖ | ✅ | ✅ | ✅ | CAR-01, CAR-02, LAN-02 |
 | `report:rent` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-01 |
 | `report:repair_costs` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-03 |
-| `meter:read` | ➖ | ➖ | ➖ | ➖ | ✅ | PMG-02 |
+| `meter:read` (tenants see their own with `charge:read`) | ➖ | ➖ | ✅ | ✅ | ✅ | PMG-02 |
 | `meter:record` | ➖ | ➖ | ✅ | ✅ | ✅ | TEN-06 |
 | `tenant:invite` | ➖ | ➖ | ➖ | ✅ | ✅ | PMG-03 |
 | `membership:manage` (assign people) | ➖ | ➖ | ➖ | ➖ | ✅ | PMG-03 |
@@ -57,4 +57,4 @@ Notifications are not a permission but a routing rule: an event is delivered to 
 
 ## Open points
 
-- Whether landlords should also read meters (`meter:read`) is not in the notes; currently property manager only.
+None at the moment.

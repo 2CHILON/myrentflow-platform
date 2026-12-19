@@ -4,13 +4,14 @@ import { isDuplicateKey } from '../../lib/duplicate-key.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
 import { nextDueDate, toPeriod } from '../billing/bill-calculator.js';
-import { ChargeModel } from '../billing/charge.model.js';
+import { ChargeModel, toChargeView } from '../billing/charge.model.js';
 import { settleBills } from '../payments/allocation.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
 import type { RecordReadingInput } from './meter.schemas.js';
 import {
+  METER_TYPES,
   ReadingModel,
   toReadingView,
   type MeterType,
@@ -151,6 +152,47 @@ export async function listReadings(scope: Scope, unitId: string) {
     .sort({ readAt: -1, _id: -1 })
     .limit(200);
   return list.map(toReadingView);
+}
+
+/**
+ * A tenant's own meters. Readings belong to the unit, so only those between the
+ * tenant's first and last day are shown: not what others used before or after.
+ * Voided readings and who took them are left out.
+ */
+export async function getMyMeters(scope: Scope) {
+  if (scope.tenancyId === undefined) throw AppError.notFound('This membership is not a tenancy');
+  const tenancy = await scopedRepository(TenancyModel, scope, {
+    property: 'propertyId',
+    tenancy: '_id',
+  }).getById(scope.tenancyId);
+  const { unitId, startDate, moveOutDate } = tenancy;
+  const [property, readingList, charges] = await Promise.all([
+    PropertyModel.findById(tenancy.propertyId),
+    ReadingModel.find({
+      unitId,
+      voidedAt: null,
+      readAt: { $gte: startDate, ...(moveOutDate ? { $lte: moveOutDate } : {}) },
+    }).sort({ readAt: -1, _id: -1 }),
+    ChargeModel.find({ tenancyId: tenancy._id, type: { $in: METER_TYPES } }),
+  ]);
+  const billOf = new Map(charges.map((charge) => [charge.id as string, toChargeView(charge)]));
+
+  const meter = (type: MeterType) => {
+    const own = readingList.filter((reading) => reading.type === type);
+    return {
+      /** Today's price is live property data, which former tenants do not see. */
+      price: scope.role === 'tenant' ? (property?.utilities[`${type}Rate`] ?? 0) : null,
+      readings: own.map(({ id, value, readAt, usage, chargeId }, index) => ({
+        id: id as string,
+        value,
+        readAt,
+        // The oldest one counts from a reading before this tenant's time.
+        usage: index === own.length - 1 ? null : (usage ?? null),
+        bill: (chargeId && billOf.get(chargeId.toString())) ?? null,
+      })),
+    };
+  };
+  return { water: meter('water'), electricity: meter('electricity') };
 }
 
 /** The meters of a property: its prices, and the latest readings of each unit. */

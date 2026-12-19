@@ -98,6 +98,7 @@ const CARETAKER: readonly Permission[] = [
   'property:read',
   'property:upload_media',
   'stats:occupancy',
+  'meter:read',
   'meter:record',
 ];
 
@@ -117,7 +118,6 @@ const LANDLORD: readonly Permission[] = [
 /** Everything a landlord can do, across the whole organization, plus management. */
 const PROPERTY_MANAGER: readonly Permission[] = [
   ...LANDLORD,
-  'meter:read',
   'membership:manage',
   'lease_terms:manage',
   'property:manage',
