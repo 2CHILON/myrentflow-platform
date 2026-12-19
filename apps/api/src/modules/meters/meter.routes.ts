@@ -6,7 +6,13 @@ import { pathParam, validateBody } from '../../middleware/validate.js';
 import { recordReadingSchema, voidReadingSchema } from './meter.schemas.js';
 import * as service from './meter.service.js';
 
-/** Caretakers and landlords record readings; the full history is for property managers. */
+/** The tenant's own meters, mounted at /me/meters. They are part of their bills. */
+export const myMetersRouter = Router();
+myMetersRouter.get('/', authenticate, requirePermission('charge:read'), async (req, res) => {
+  res.json(await service.getMyMeters(currentScope(req)));
+});
+
+/** For staff, within the properties they look after. */
 export const meterRouter = Router();
 meterRouter.use(authenticate);
 
