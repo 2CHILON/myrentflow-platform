@@ -1,17 +1,26 @@
 import { Link, useParams } from 'react-router';
-import type { Payment } from '../../api/types';
-import { Badge } from '../../components/badge';
-import { Button } from '../../components/button';
-import { Card, PageTitle } from '../../components/card';
-import { Details } from '../../components/details';
-import { ErrorMessage, Loading } from '../../components/feedback';
-import { chargeNames, formatDay, formatMoment, formatMoney, formatMonth } from '../../lib/format';
-import { useWorkspace, useWorkspaceQuery } from '../../session/workspace';
+import type { Payment } from '../api/types';
+import { Badge } from '../components/badge';
+import { Button } from '../components/button';
+import { Card, PageTitle } from '../components/card';
+import { Details } from '../components/details';
+import { ErrorMessage, Loading } from '../components/feedback';
+import { Who } from '../components/who';
+import {
+  chargeNames,
+  formatDay,
+  formatMoment,
+  formatMoney,
+  formatMonth,
+  isTenant,
+} from '../lib/format';
+import { useWorkspace, useWorkspaceQuery } from '../session/workspace';
 import { paymentStatus } from './payment-status';
+import { DecidePayment } from './staff/decide-payment';
 
-const methods = { mpesa: 'M-Pesa', bank: 'Bank', deposit: 'From your deposit' };
+const methods = { mpesa: 'M-Pesa', bank: 'Bank', deposit: 'From the deposit' };
 
-/** Follows one payment; once it is confirmed this is the receipt. */
+/** Follows one payment; once it is confirmed this is the receipt. Staff decide about it here. */
 export function PaymentPage() {
   const { paymentId } = useParams();
   const { user, current } = useWorkspace();
@@ -22,24 +31,28 @@ export function PaymentPage() {
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorMessage error={query.error} retry={() => void query.refetch()} />;
 
-  const { amount, status, method, failureReason, createdAt, reportedCode, receipt } =
-    query.data.payment;
-  const { label, tone, explanation } = paymentStatus[status];
+  const { payment } = query.data;
+  const { amount, status, method, failureReason, createdAt, reportedCode, receipt, reversal } =
+    payment;
+  const forTenant = isTenant(current?.role);
+  const { label, tone, explanation, forStaff } = paymentStatus[status];
+  const title = reversal ? `Correction ${reversal.number}` : 'Payment';
   return (
     <>
-      <PageTitle>{receipt ? `Receipt ${receipt.number}` : 'Payment'}</PageTitle>
+      <PageTitle>{receipt ? `Receipt ${receipt.number}` : title}</PageTitle>
       <Card>
         <div aria-live="polite" className="space-y-2">
           <p className="text-3xl font-semibold tabular-nums">{formatMoney(amount)}</p>
           <Badge tone={tone}>{label}</Badge>
-          <p className="text-muted">{explanation}</p>
+          <p className="text-muted">{forTenant ? explanation : forStaff}</p>
           {failureReason && <p>Reason: {failureReason}</p>}
         </div>
       </Card>
+      {!forTenant && <DecidePayment payment={payment} />}
       <Card title="Details">
         <Details
           rows={[
-            ['Tenant', user.name],
+            ['Tenant', forTenant ? user.name : <Who key="who" tenancyId={payment.tenancyId} />],
             ['Organization', current?.organization.name],
             ['Method', methods[method]],
             ['M-Pesa code', receipt?.mpesaReceipt ?? reportedCode],
@@ -51,7 +64,7 @@ export function PaymentPage() {
         />
       </Card>
       {receipt && (receipt.paidFor.length > 0 || receipt.credit > 0 || receipt.refunded > 0) && (
-        <Card title="Used for">
+        <Card title={status === 'reversed' ? 'It had paid for' : 'Used for'}>
           <Details
             rows={[
               ...receipt.paidFor.map(({ type, period, amount: part }): [string, string] => [
@@ -70,8 +83,11 @@ export function PaymentPage() {
             Print or save as PDF
           </Button>
         )}
-        <Link to="/bills" className="text-brand underline underline-offset-4">
-          All bills and payments
+        <Link
+          to={forTenant ? '/bills' : '/payments'}
+          className="text-brand underline underline-offset-4"
+        >
+          {forTenant ? 'All bills and payments' : 'All payments'}
         </Link>
       </div>
     </>
