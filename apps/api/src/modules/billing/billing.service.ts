@@ -96,10 +96,15 @@ export async function getBills(scope: Scope, tenancyId: string) {
   const charges = await chargesIn(scope)
     .find({ tenancyId: tenancy._id })
     .sort({ period: -1, type: 1 });
-  const withCredit = await PaymentModel.find({ tenancyId: tenancy._id, unallocated: { $gt: 0 } });
+  const [withCredit, reported] = await Promise.all([
+    PaymentModel.find({ tenancyId: tenancy._id, status: 'confirmed', unallocated: { $gt: 0 } }),
+    PaymentModel.find({ tenancyId: tenancy._id, status: 'reported' }),
+  ]);
   return {
     ...summarize(charges),
     credit: withCredit.reduce((sum, payment) => sum + payment.unallocated, 0),
+    /** Reported by the tenant, not confirmed by staff yet. */
+    awaitingConfirmation: reported.reduce((sum, payment) => sum + payment.amount, 0),
     charges: charges.map(toChargeView),
   };
 }
