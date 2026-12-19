@@ -1,7 +1,6 @@
 import type { Role } from '@myrentflow/shared';
-import { logger } from '../../lib/logger.js';
-import { mailer } from '../../lib/mailer.js';
-import { staffEmails } from '../memberships/staff-contacts.js';
+import { staffMembers } from '../memberships/staff-contacts.js';
+import { notify, notifyTenant } from '../notifications/notify.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import type { MoveOutDocument } from './move-out.model.js';
@@ -23,21 +22,29 @@ export async function homeName({ propertyId, unitId }: MoveOutDocument) {
   return `${property?.name ?? 'a property'}, ${unit?.doorNumber ?? 'unknown unit'}`;
 }
 
-/** The change is already saved, so a failed email is only logged. */
-export async function emailStaff(
+export const tellTenant = (moveOut: MoveOutDocument, write: Parameters<typeof notifyTenant>[2]) =>
+  notifyTenant(moveOut, { type: 'move_out', id: moveOut._id }, write);
+
+export async function tellStaff(
   moveOut: MoveOutDocument,
   event: string,
   text: string,
-  roles: Role[] = ['landlord', 'property_manager'],
+  {
+    roles = ['landlord', 'property_manager'],
+    except,
+  }: { roles?: Role[]; /** Whoever did it already knows. */ except?: string } = {},
 ) {
-  try {
-    const [to, home] = await Promise.all([
-      staffEmails(moveOut.organizationId, roles, moveOut.propertyId),
+  const { _id, organizationId, propertyId } = moveOut;
+  await notify(organizationId, { type: 'move_out', id: _id }, async () => {
+    const [staff, home] = await Promise.all([
+      staffMembers(organizationId, roles, propertyId),
       homeName(moveOut),
     ]);
-    const email = { subject: `${event}: ${home}`, text };
-    await Promise.all([...new Set(to)].map((address) => mailer.send({ to: address, ...email })));
-  } catch (error) {
-    logger.error({ err: error, moveOutId: moveOut.id as string }, 'Move-out email failed');
-  }
+    return {
+      to: staff.filter((user) => user.id !== except),
+      title: `${event}: ${home}`,
+      body: text,
+      emailTopic: 'move_outs',
+    };
+  });
 }
