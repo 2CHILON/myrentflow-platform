@@ -231,8 +231,14 @@ describe('meters', () => {
       reading: { ...reading, readAt: today(), billed: true, voided: null },
     };
     routes['POST /meters/readings/m9/void'] = { reading };
+    const before = { ...reading, value: 100, readAt: '2027-01-05', billed: false, voided: null };
+    routes['GET /meters'] = {
+      utilities: { waterRate: 150, electricityRate: 25.5, garbageFee: 300 },
+      units: [{ id: 'u101', doorNumber: '101', water: before, electricity: null }],
+    };
     as('caretaker');
     open('/meters');
+    expect(await screen.findByText(/Water: 100 on 5 Jan 2027/)).toBeTruthy();
     await screen.findByRole('option', { name: '102 (empty)' });
     await userEvent.selectOptions(screen.getByLabelText('Unit'), 'u101');
     await userEvent.type(screen.getByLabelText('Number on the meter'), '112.5');
@@ -241,7 +247,6 @@ describe('meters', () => {
     expect(sent('POST /meters/u101/readings')[0]?.body).toEqual({
       ...{ type: 'water', value: 112.5, readAt: today(), meterReplaced: false },
     });
-    expect(sent('GET /meters')).toHaveLength(0); // only property managers may see all meters
 
     await reveal('Wrong number?');
     await userEvent.type(screen.getByLabelText('Reason'), 'Typed it wrong');
@@ -343,6 +348,6 @@ describe('reports', () => {
       menuFor(role).map(({ label }) => label);
     expect(labels('landlord')).toContain('Reports');
     expect(labels('caretaker')).not.toContain('Reports');
-    expect(labels('tenant')).toEqual(['Home', 'Bills', 'Repairs', 'Notifications']);
+    expect(labels('tenant')).toEqual(['Home', 'Bills', 'Meters', 'Repairs', 'Notifications']);
   });
 });
