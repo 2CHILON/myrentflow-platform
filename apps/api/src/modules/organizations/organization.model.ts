@@ -9,6 +9,8 @@ const organizationSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     country: { type: String, required: true, default: 'KE', uppercase: true, length: 2 },
     currency: { type: String, required: true, default: 'KES', uppercase: true, length: 3 },
+    /** Receipts are numbered 1, 2, 3... within each organization. */
+    lastReceiptNumber: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
