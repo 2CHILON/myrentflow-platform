@@ -76,3 +76,5 @@ Run these from the repository root:
 | `npm run build` | Compile everything for production |
 
 The same checks run on GitHub for every pull request (see `.github/workflows/ci.yml`).
+
+**On Windows**, the API test process sometimes crashes with `0xC0000409` before any test runs. `npm test` notices this one crash and starts again, up to 4 attempts. Failing tests are never retried. `npm run test:watch` does not restart by itself; run it again if it stops.
