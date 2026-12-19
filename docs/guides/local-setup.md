@@ -72,6 +72,8 @@ Optional: without it the API runs normally, with payments switched off. The sand
 
 `MPESA_CALLBACK_BASE_URL` is the address Safaricom sends confirmations to. It cannot reach `localhost`, so leave the example value in place while developing: the API asks Safaricom for the result instead, which takes a minute or two.
 
+To connect a Till or Paybill with its own keys (see [payment accounts](../api/payment-accounts.md)), also fill in `PAYMENT_KEYS_SECRET`. Generate it with the command shown in `.env.example`.
+
 ## Everyday commands
 
 Run these from the repository root:
