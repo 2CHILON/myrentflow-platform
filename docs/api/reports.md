@@ -25,3 +25,17 @@ Each property has the same five amounts as `totals` (shortened above).
 - `expected` is what was billed for that month. Empty units are not billed, so they are not expected.
 - `collected` is what has been paid **on that month's bills** so far, whenever the money arrived. January rent paid in February counts for January.
 - `deposits` are not part of `total`: they are held for the tenant and may be paid back.
+
+### `GET /reports/repairs?period=2027-01`
+
+Permission `report:repair_costs`: landlords see their assigned properties, property managers all of them.
+
+```json
+{
+  "period": "2027-01",
+  "totals": { "repairs": 3, "cost": 7500 },
+  "properties": [{ "id": "...", "name": "Sunrise Apartments", "repairs": 3, "cost": 7500 }]
+}
+```
+
+Counts [repairs](repairs.md) **closed** in that month (UTC). Without `period` it covers everything since the beginning. Deleted repairs still count, because the money was spent.

@@ -60,8 +60,8 @@ erDiagram
 
 | Collection | Key fields | Notes |
 | --- | --- | --- |
-| `repair_requests` | scope fields, `title`, `description`, `images[]`, `status` (`open` / `approved` / `in_progress` / `closed`), `cost`, `approvedBy` | Soft-deleted (`deletedAt`) so costs stay in reports. |
-| `repair_comments` | scope fields, `repairRequestId`, `authorUserId`, `body` | Separate collection so threads can grow without limit. |
+| `repair_requests` | scope fields, `title`, `description`, `images[]`, `status` (`open` / `approved` / `in_progress` / `closed`), `reportedBy`, `estimatedCost`, `approvedCost`, `approvedBy`, `cost`, `resolution`, `closedAt`, `deletedAt` | `unitId` and `tenancyId` are `null` for a shared area, `tenancyId` also for an empty unit. Soft-deleted (`deletedAt`) so costs stay in reports. |
+| `repair_comments` | `organizationId`, `propertyId`, `tenancyId`, `repairId`, `authorUserId`, `authorName`, `body` | Separate collection so threads can grow without limit. |
 | `move_out_requests` | scope fields, `requestedDate`, `deductions[]`, `refundAmount`, `refundMethod` (`mpesa` / `bank`), `refundDestination`, `status` (`requested` / `approved` / `refunded`), `approvedBy` | Approval by landlord or property manager. `refundMethod` defaults to the deposit's payment method; the tenant can change it until the refund is paid. |
 | `notifications` | `userId`, `organizationId`, `type`, `title`, `body`, `link`, `readAt` | Fan-out: one document per recipient. |
 | `calendar_notes` | `userId`, `title`, `body`, `remindAt` | Private: filtered by `userId` only. |

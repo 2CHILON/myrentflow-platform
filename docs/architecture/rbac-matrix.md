@@ -16,10 +16,11 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 | `payment:read` / `receipt:read` | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-08, CAR-06, LAN-05 |
 | `payment:confirm` (confirm, record, reverse) | ➖ | ➖ | ✅ | ✅ | ✅ | TEN-08 |
 | `payment_account:manage` (Till or Paybill) | ➖ | ➖ | ➖ | ➖ | ✅ | TEN-08 |
+| `repair:read` (costs: staff only) | ✅ own | 👁️ own | ✅ | ✅ | ✅ | TEN-09, TEN-13 |
 | `repair:create` | ✅ own | ➖ | ✅ | ✅ | ✅ | TEN-09 |
 | `repair:comment` | ✅ own | ➖ | ✅ | ✅ | ✅ | TEN-09, CAR-04 |
 | `repair:update` (status, resolve) | ➖ | ➖ | ✅ | ✅ | ✅ | CAR-04 |
-| `repair:approve` | ➖ | ➖ | ➖ | ✅ | ✅ | PMG-05 |
+| `repair:approve` (a cost) | ➖ | ➖ | ➖ | ✅ | ✅ | PMG-05 |
 | `repair:delete` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-09 |
 | `moveout:request` | ✅ own | ➖ | ➖ | ➖ | ➖ | TEN-11 |
 | `moveout:approve` (refund) | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-06 |
@@ -52,4 +53,3 @@ Notifications are not a permission but a routing rule: an event is delivered to 
 ## Open points
 
 - Whether landlords should also read meters (`meter:read`) is not in the notes; currently property manager only.
-- Whether caretakers can create repairs on behalf of tenants (currently yes).
