@@ -9,9 +9,11 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
+import { meterRouter } from './modules/meters/meter.routes.js';
 import { organizationRouter } from './modules/organizations/organization.routes.js';
 import { mpesaCallbackRouter, paymentRouter } from './modules/payments/payment.routes.js';
 import { propertyRouter, unitRouter } from './modules/properties/property.routes.js';
+import { reportRouter } from './modules/reports/report.routes.js';
 import { statsRouter } from './modules/stats/stats.routes.js';
 import { myHomeRouter, tenancyRouter } from './modules/tenancies/tenancy.routes.js';
 import { meRouter } from './modules/users/me.routes.js';
@@ -56,6 +58,8 @@ export function createApp() {
   app.use('/stats', statsRouter);
   app.use('/balances', balanceRouter);
   app.use('/payments', paymentRouter);
+  app.use('/meters', meterRouter);
+  app.use('/reports', reportRouter);
   app.use('/callbacks/mpesa', mpesaCallbackRouter);
 
   // Further feature routers (repairs, move-out, ...) are mounted here.
