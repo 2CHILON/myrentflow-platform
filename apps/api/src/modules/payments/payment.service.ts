@@ -4,17 +4,15 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../errors/app-error.js';
 import { isDuplicateKey } from '../../lib/duplicate-key.js';
 import { logger } from '../../lib/logger.js';
-import { mailer } from '../../lib/mailer.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
 import { ChargeModel } from '../billing/charge.model.js';
-import { OrganizationModel } from '../organizations/organization.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
-import { settleBills } from './allocation.js';
+import { applyConfirmation, emailReceipt } from './confirmation.js';
 import { failureReason } from './daraja.js';
-import { mpesa, mpesaAccountFor } from './mpesa-account.js';
+import { mpesa, paymentRouteFor } from './mpesa-account.js';
 import { MpesaRejectedError } from './mpesa-gateway.js';
 import { PaymentModel, toPaymentView, type PaymentDocument } from './payment.model.js';
 import { kenyanPhone, type StartPaymentInput, type StkCallback } from './payment.schemas.js';
@@ -41,14 +39,36 @@ async function payerPhone(userId: string, given?: string) {
   return saved.data;
 }
 
+const tenancyOf = (scope: Scope) => {
+  if (scope.tenancyId === undefined) throw AppError.forbidden();
+  return scopedRepository(TenancyModel, scope, { tenancy: '_id' }).getById(scope.tenancyId);
+};
+
+/** Tells the tenant's app which Pay screen to show. */
+export async function getPaymentOptions(scope: Scope) {
+  const tenancy = await tenancyOf(scope);
+  const route = await paymentRouteFor(tenancy.organizationId, tenancy.propertyId);
+  if (route.mode === 'none') return { mode: route.mode };
+  const unit = await UnitModel.findById(tenancy.unitId);
+  const { mode, kind, number } = route;
+  // A Paybill asks for an account number; a Till does not.
+  return { mode, kind, number, accountNumber: kind === 'paybill' ? unit?.doorNumber : null };
+}
+
 /** Sends the PIN prompt. The payment only counts once Safaricom confirms it. */
 export async function startPayment(scope: Scope, input: StartPaymentInput) {
-  if (scope.tenancyId === undefined) throw AppError.forbidden();
-  const tenancy = await scopedRepository(TenancyModel, scope, { tenancy: '_id' }).getById(
-    scope.tenancyId,
-  );
-  const account = mpesaAccountFor(scope.organizationId);
+  const tenancy = await tenancyOf(scope);
+  const route = await paymentRouteFor(tenancy.organizationId, tenancy.propertyId);
+  if (route.mode === 'manual') {
+    throw AppError.conflict(
+      `Pay ${route.kind} ${route.number} with M-Pesa, then report the M-Pesa code`,
+    );
+  }
+  if (route.mode === 'none') {
+    throw AppError.conflict('M-Pesa payments are not set up for this property yet');
+  }
   if (!env.MPESA_CALLBACK_BASE_URL) throw AppError.conflict('M-Pesa payments are not set up yet');
+  const account = await route.credentials();
   const phone = await payerPhone(scope.userId, input.phone);
   const amount = input.amount ?? (await totalOwed(tenancy._id));
   if (amount === 0) throw AppError.badRequest('Nothing is owed; give an amount to pay ahead');
@@ -71,6 +91,7 @@ export async function startPayment(scope: Scope, input: StartPaymentInput) {
       amount,
       phone,
       callbackTokenHash: sha256(token),
+      ...(route.connectionId ? { connectionId: route.connectionId } : {}),
     });
   } catch (error) {
     if (isDuplicateKey(error)) {
@@ -109,40 +130,15 @@ export async function startPayment(scope: Scope, input: StartPaymentInput) {
   return payment;
 }
 
-/**
- * Marks a payment as paid, gives it a receipt number and settles the oldest
- * bills, all in one transaction. Repeating it changes nothing, because
- * Safaricom may send the same confirmation more than once.
- */
+/** Safaricom may send the same confirmation more than once; repeating it changes nothing. */
 async function confirmPayment(payment: PaymentDocument, mpesaReceipt?: string) {
-  const confirmed = await mongoose.connection.transaction(async (session) => {
-    const updated = await PaymentModel.findOneAndUpdate(
-      { _id: payment._id, status: { $ne: 'confirmed' } },
-      {
-        $set: {
-          status: 'confirmed',
-          confirmedAt: new Date(),
-          unallocated: payment.amount,
-          ...(mpesaReceipt ? { mpesaReceipt } : {}),
-        },
-        $unset: { failureReason: 1 },
-      },
-      { session, returnDocument: 'after' },
-    );
-    if (!updated) return false;
-
-    const organization = await OrganizationModel.findByIdAndUpdate(
-      payment.organizationId,
-      { $inc: { lastReceiptNumber: 1 } },
-      { session, returnDocument: 'after' },
-    );
-    if (!organization) throw new Error('Payment without an organization');
-    updated.receiptNumber = organization.lastReceiptNumber;
-    await updated.save({ session });
-    await settleBills(payment.tenancyId, session);
-    return true;
-  });
-
+  const confirmed = await mongoose.connection.transaction((session) =>
+    applyConfirmation(
+      payment,
+      { from: ['pending', 'unconfirmed', 'failed'], mpesaReceipt },
+      session,
+    ),
+  );
   if (confirmed) {
     await emailReceipt(payment);
   } else if (mpesaReceipt) {
@@ -161,37 +157,6 @@ async function failPayment(payment: PaymentDocument, reason: string) {
   );
 }
 
-/** The payment is already safe in the database, so a failed email is only logged. */
-async function emailReceipt({ _id, tenancyId, organizationId, amount }: PaymentDocument) {
-  try {
-    const [payment, tenancy, organization] = await Promise.all([
-      PaymentModel.findById(_id),
-      TenancyModel.findById(tenancyId),
-      OrganizationModel.findById(organizationId),
-    ]);
-    const tenant = tenancy && (await UserModel.findById(tenancy.tenantUserId));
-    const receipt = payment && toPaymentView(payment).receipt;
-    if (!receipt || !tenant || !organization) return;
-
-    const { currency } = organization;
-    const lines = receipt.paidFor.map((p) => `- ${p.type} ${p.period}: ${currency} ${p.amount}`);
-    if (receipt.credit > 0) {
-      lines.push(`- credit for your next bill: ${currency} ${receipt.credit}`);
-    }
-    await mailer.send({
-      to: tenant.email,
-      subject: `Receipt ${receipt.number}: ${currency} ${amount}`,
-      text: [
-        `${organization.name} received ${currency} ${amount}.`,
-        lines.join('\n'),
-        ...(receipt.mpesaReceipt ? [`M-Pesa code: ${receipt.mpesaReceipt}`] : []),
-      ].join('\n\n'),
-    });
-  } catch (error) {
-    logger.error({ err: error, paymentId: _id }, 'Receipt email failed');
-  }
-}
-
 /**
  * Safaricom's confirmation. We do not rely on it being signed, so anyone could
  * try to post a fake one; each payment's address therefore holds a long random
@@ -202,7 +167,10 @@ export async function handleCallback(paymentId: string, token: string, callback:
     ? await PaymentModel.findById(paymentId).select('+callbackTokenHash')
     : null;
   const given = Buffer.from(sha256(token));
-  if (!payment || !timingSafeEqual(Buffer.from(payment.callbackTokenHash), given)) {
+  if (
+    !payment?.callbackTokenHash ||
+    !timingSafeEqual(Buffer.from(payment.callbackTokenHash), given)
+  ) {
     throw AppError.notFound();
   }
 
@@ -234,10 +202,19 @@ export async function handleCallback(paymentId: string, token: string, callback:
 async function checkPayment(payment: PaymentDocument) {
   if (payment.checkoutRequestId) {
     try {
-      const account = mpesaAccountFor(payment.organizationId.toString());
-      const outcome = await mpesa.queryPayment(account, payment.checkoutRequestId);
-      if (outcome.state === 'paid') return await confirmPayment(payment);
-      if (outcome.state === 'failed') return await failPayment(payment, outcome.reason);
+      const route = await paymentRouteFor(payment.organizationId, payment.propertyId);
+      // Only the account that sent the prompt knows about it.
+      const same =
+        route.mode === 'prompt' &&
+        String(route.connectionId ?? '') === String(payment.connectionId ?? '');
+      if (same) {
+        const outcome = await mpesa.queryPayment(
+          await route.credentials(),
+          payment.checkoutRequestId,
+        );
+        if (outcome.state === 'paid') return await confirmPayment(payment);
+        if (outcome.state === 'failed') return await failPayment(payment, outcome.reason);
+      }
     } catch (error) {
       logger.warn({ err: error, paymentId: payment.id }, 'Could not check a payment with M-Pesa');
     }
