@@ -5,12 +5,14 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { api } from '../api/client';
-import type { NotificationPage } from '../api/types';
+import type { Notification, NotificationPage } from '../api/types';
 import { Button } from '../components/button';
 import { Card, PageTitle } from '../components/card';
 import { ErrorMessage, Loading } from '../components/feedback';
-import { formatMoment } from '../lib/format';
+import { formatMoment, isTenant } from '../lib/format';
+import { useWorkspace } from '../session/workspace';
 
 /** For the number in the menu; looks again every minute. */
 export function useUnreadCount() {
@@ -24,7 +26,24 @@ export function useUnreadCount() {
 
 const reload = (client: QueryClient) => client.invalidateQueries({ queryKey: ['notifications'] });
 
+const pages = {
+  payment: (id: string) => `/payments/${id}`,
+  payment_account: () => null,
+  repair: (id: string) => `/repairs/${id}`,
+  move_out: () => '/moving-out',
+};
+
+/** Where to read more, if it is about the home that is open now. */
+function useLinkOf() {
+  const { current } = useWorkspace();
+  return ({ organizationId, link }: Notification) =>
+    isTenant(current?.role) && current?.organization.id === organizationId
+      ? pages[link.type](link.id)
+      : null;
+}
+
 export function NotificationsPage() {
+  const linkOf = useLinkOf();
   const queryClient = useQueryClient();
   const list = useInfiniteQuery({
     queryKey: ['notifications', 'list'],
@@ -64,29 +83,41 @@ export function NotificationsPage() {
         </Card>
       )}
       <ul className="space-y-3">
-        {notifications.map(({ id, title, body, createdAt, read }) => (
-          <li
-            key={id}
-            className={`rounded-xl border bg-surface p-4 ${read ? 'border-line' : 'border-brand'}`}
-          >
-            <details
-              onToggle={(event) => {
-                if (event.currentTarget.open && !read) markRead.mutate(`${id}/read`);
-              }}
+        {notifications.map((notification) => {
+          const { id, title, body, createdAt, read } = notification;
+          const link = linkOf(notification);
+          return (
+            <li
+              key={id}
+              className={`rounded-xl border bg-surface p-4 ${read ? 'border-line' : 'border-brand'}`}
             >
-              <summary className="cursor-pointer">
-                <span className={read ? '' : 'font-semibold'}>{title}</span>
-                {!read && (
-                  <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">
-                    New
-                  </span>
+              <details
+                onToggle={(event) => {
+                  if (event.currentTarget.open && !read) markRead.mutate(`${id}/read`);
+                }}
+              >
+                <summary className="cursor-pointer">
+                  <span className={read ? '' : 'font-semibold'}>{title}</span>
+                  {!read && (
+                    <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">
+                      New
+                    </span>
+                  )}
+                  <span className="block text-sm text-muted">{formatMoment(createdAt)}</span>
+                </summary>
+                <p className="mt-3 whitespace-pre-line wrap-anywhere">{body}</p>
+                {link && (
+                  <Link
+                    to={link}
+                    className="mt-3 inline-block text-brand underline underline-offset-4"
+                  >
+                    Open
+                  </Link>
                 )}
-                <span className="block text-sm text-muted">{formatMoment(createdAt)}</span>
-              </summary>
-              <p className="mt-3 whitespace-pre-line wrap-anywhere">{body}</p>
-            </details>
-          </li>
-        ))}
+              </details>
+            </li>
+          );
+        })}
       </ul>
       {list.hasNextPage && (
         <Button
