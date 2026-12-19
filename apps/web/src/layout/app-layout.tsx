@@ -26,8 +26,11 @@ export function AppLayout() {
         </div>
         <nav aria-label="Main">
           <ul className="flex md:flex-col md:gap-1">
-            {menuFor(current?.role).map(({ to, label, icon: Icon }) => (
-              <li key={to} className="flex-1">
+            {menuFor(current?.role).map(({ to, label, icon: Icon, inMore, onlyOnPhones }) => (
+              <li
+                key={to}
+                className={`flex-1 ${inMore ? 'hidden md:block' : ''} ${onlyOnPhones ? 'md:hidden' : ''}`}
+              >
                 <NavLink
                   to={to}
                   end={to === '/'}

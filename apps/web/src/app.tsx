@@ -1,3 +1,4 @@
+import { hasPermission } from '@myrentflow/shared';
 import { Navigate, Route, Routes } from 'react-router';
 import { ErrorMessage, Loading } from './components/feedback';
 import { AppLayout } from './layout/app-layout';
@@ -10,10 +11,16 @@ import { HomePage } from './pages/home-page';
 import { BillsPage } from './pages/tenant/bills-page';
 import { MovingOutPage } from './pages/tenant/moving-out-page';
 import { PayPage } from './pages/tenant/pay-page';
-import { PaymentPage } from './pages/tenant/payment-page';
-import { NewRepairPage, RepairPage, RepairsPage } from './pages/tenant/repairs-page';
+import { MorePage } from './pages/more-page';
 import { NotificationsPage } from './pages/notifications-page';
+import { PaymentPage } from './pages/payment-page';
+import { NewRepairPage, RepairPage, RepairsPage } from './pages/repairs-page';
 import { SettingsPage } from './pages/settings-page';
+import { MetersPage, UnitReadingsPage } from './pages/staff/meters-page';
+import { MoveOutPage, MoveOutsPage } from './pages/staff/move-outs-page';
+import { PaymentsPage, RecordPaymentPage } from './pages/staff/payments-page';
+import { ReportsPage } from './pages/staff/reports-page';
+import { TenantPage, TenantsPage } from './pages/staff/tenants-page';
 import { useSession } from './session/session';
 import { useWorkspace, WorkspaceProvider } from './session/workspace';
 
@@ -52,17 +59,32 @@ function SignedIn() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
-        {isTenant(current.role) && (
+        {isTenant(current.role) ? (
           <>
             <Route path="/bills" element={<BillsPage />} />
             <Route path="/pay" element={<PayPage />} />
-            <Route path="/payments/:paymentId" element={<PaymentPage />} />
-            <Route path="/repairs" element={<RepairsPage />} />
-            <Route path="/repairs/new" element={<NewRepairPage />} />
-            <Route path="/repairs/:repairId" element={<RepairPage />} />
             <Route path="/moving-out" element={<MovingOutPage />} />
           </>
+        ) : (
+          <>
+            <Route path="/payments" element={<PaymentsPage />} />
+            <Route path="/payments/new" element={<RecordPaymentPage />} />
+            <Route path="/tenants" element={<TenantsPage />} />
+            <Route path="/tenants/:tenancyId" element={<TenantPage />} />
+            <Route path="/meters" element={<MetersPage />} />
+            <Route path="/meters/:unitId" element={<UnitReadingsPage />} />
+            <Route path="/move-outs" element={<MoveOutsPage />} />
+            <Route path="/move-outs/:moveOutId" element={<MoveOutPage />} />
+            {hasPermission(current.role, 'report:rent') && (
+              <Route path="/reports" element={<ReportsPage />} />
+            )}
+            <Route path="/more" element={<MorePage />} />
+          </>
         )}
+        <Route path="/payments/:paymentId" element={<PaymentPage />} />
+        <Route path="/repairs" element={<RepairsPage />} />
+        <Route path="/repairs/new" element={<NewRepairPage />} />
+        <Route path="/repairs/:repairId" element={<RepairPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

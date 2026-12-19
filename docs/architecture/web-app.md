@@ -7,7 +7,7 @@
 | `api/` | the only code that calls the API, and the shapes of its answers |
 | `session/` | who is signed in, and the chosen workspace |
 | `layout/` | the frame around pages, the menu, and the profile with log out |
-| `pages/` | one file per page; `pages/tenant/` holds the pages about one's own home |
+| `pages/` | pages for everyone; `pages/tenant/` is about one's own home, `pages/staff/` about the homes of others |
 | `components/` | buttons, fields, cards and messages |
 | `index.css` | all colours, as names such as `brand` and `muted` |
 
@@ -38,6 +38,22 @@ Someone without a membership sees their open invitations, or can create an organ
 | Moving out | give notice, choose where the refund goes, follow the deposit breakdown |
 
 A former tenant sees the same pages read-only. The only thing they can still change is where the refund goes. Pages ask `hasPermission` from `packages/shared`, the same table the API uses, so the two cannot disagree.
+
+## The pages of caretakers and landlords
+
+| Page | What it does |
+| --- | --- |
+| Home | what is waiting for this person, filled and empty units, tenants over time |
+| Payments | confirm or reject what tenants reported, see who owes, record a payment, undo a mistake |
+| Repairs | the tenant's pages, plus where it is, the cost, its approval and the progress of the work |
+| Tenants | search, contact details, bills, ending a tenancy |
+| Meters | enter a reading and take a wrong one back; property managers also see all readings and prices |
+| Moving out | answer early notice, deduct damage from the deposit, record the refund |
+| Reports | rent expected and collected, repair costs and refunds, per month |
+
+Both roles use the same pages. `hasPermission` leaves out what a caretaker may not do, such as approving a cost, and the API leaves the money out of move-outs for them. On phones, Tenants, Meters, Moving out and Reports are behind "More".
+
+The API answers with ids. `components/who.tsx` turns them into names; a page with many of them still asks only once, because React Query shares one request between components that need the same address. After every change, `useReload` fetches whatever is on the screen again.
 
 ## Design
 

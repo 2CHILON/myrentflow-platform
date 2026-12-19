@@ -54,6 +54,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** After a change: everything on the screen that may be different now is loaded again. */
+export function useReload() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ['workspace'] });
+}
+
 /**
  * Loads data of the current workspace. The key keeps workspaces apart in the
  * cache. Saved answers are shown at once but always checked again, because a
@@ -61,14 +67,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
  */
 export function useWorkspaceQuery<T>(
   path: string,
-  options: { refetchInterval?: (data: T | undefined) => number | false } = {},
+  options: { enabled?: boolean; refetchInterval?: (data: T | undefined) => number | false } = {},
 ) {
-  const { refetchInterval } = options;
+  const { enabled = true, refetchInterval } = options;
   const { current } = useWorkspace();
   return useQuery({
     queryKey: ['workspace', current?.id, path],
     queryFn: () => api<T>(path),
-    enabled: current !== null,
+    enabled: enabled && current !== null,
     staleTime: 0,
     refetchInterval: ({ state }) => refetchInterval?.(state.data) ?? false,
   });

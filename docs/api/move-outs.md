@@ -71,9 +71,12 @@ The month of the move-out is the last one billed, in full. **Read the meters on 
   ],
   "refund": 5000,
   "stillOwed": 0,
-  "depositAssumed": false
+  "depositAssumed": false,
+  "deductions": [{ "reason": "Wall switches", "amount": 5000 }]
 }
 ```
+
+`deductions` is the list as it was sent, so a form can start from it.
 
 Refund = deposit + money paid ahead - unpaid bills - deductions. If that is below zero, the refund is 0 and `stillOwed` says what the tenant owes.
 

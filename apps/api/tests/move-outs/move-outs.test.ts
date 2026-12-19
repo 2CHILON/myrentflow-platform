@@ -218,6 +218,7 @@ describe('settling the deposit', () => {
       refund: 5_000,
       stillOwed: 0,
       depositAssumed: false,
+      deductions: [{ reason: 'Wall switches', amount: 5_000 }],
     });
     expect(mailsTo(home.tenant).at(-1)?.text).toContain('Wall switches: KES -5000');
     const seen = await call(home.tenant, 'get', `/move-outs/${id}`);

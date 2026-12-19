@@ -85,10 +85,14 @@ async function person(name: string, phone: string) {
   const token = await signAccessToken(user.id as string);
 
   /** Goes through the real API, so the examples follow the same rules as real data. */
-  const call = async (method: string, path: string, body?: object) => {
+  const call = async (method: string, path: string, body?: object, membershipId?: string) => {
     const response = await fetch(`http://127.0.0.1:${PORT}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(membershipId ? { 'X-Membership-Id': membershipId } : {}),
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const text = await response.text();
@@ -110,6 +114,7 @@ const amina = await person('Amina Hassan', '0712000005');
 const ian = await person('Ian Kiptoo', '0712000006');
 
 const vera = await person('Vera Achieng', '0712000007');
+const dan = await person('Dan Mutua', '0712000008');
 
 const { organization } = await mary.call('POST', '/organizations', { name: 'Acme Homes' });
 const { property: sunrise } = await mary.call('POST', '/properties', {
@@ -159,6 +164,7 @@ await moveIn(tom, sunriseUnits[0], '2025-03-01');
 await moveIn(amina, sunriseUnits[4], day(-20));
 await moveIn(carol, palmUnits[0], '2024-06-01'); // a caretaker who rents elsewhere
 await moveIn(vera, sunriseUnits[2], '2025-06-01');
+await moveIn(dan, sunriseUnits[3], '2025-09-01');
 await invite(ian, sunriseUnits[7], day(7)); // not answered yet
 
 const tenancies = (await mary.call('GET', '/tenancies')).tenancies as {
@@ -176,9 +182,31 @@ const { repair } = await tom.call('POST', '/repairs', {
   title: 'Leaking kitchen tap',
   description: 'It drips all night, and the cupboard below is wet.',
 });
-// Carol has two memberships, so she would have to choose one; Liam answers instead.
+// Carol has two memberships, so she says which one she is using.
+const carolsWork = (
+  (await carol.call('GET', '/me')).memberships as { id: string; role: string }[]
+).find(({ role }) => role === 'caretaker')!.id;
+await carol.call('PUT', `/repairs/${repair.id}/estimate`, { estimatedCost: 2_500 }, carolsWork);
+await carol.call(
+  'POST',
+  '/repairs',
+  {
+    propertyId: sunrise.id,
+    title: 'Dark stairs',
+    description: 'The lamp on the second floor is broken.',
+  },
+  carolsWork,
+);
 await liam.call('POST', `/repairs/${repair.id}/comments`, { body: 'Carol will look at it today.' });
 await amina.call('POST', '/move-outs', { moveOutDate: day(45), reason: 'New job in Kisumu' });
+await dan.call('POST', '/move-outs', { moveOutDate: day(10), reason: 'Family matter' }); // too early
+
+// Last month's numbers on Tom's meters; only the water has been read again.
+const readMeter = (type: string, value: number, offset: number) =>
+  liam.call('POST', `/meters/${sunriseUnits[0].id}/readings`, { type, value, readAt: day(offset) });
+await readMeter('water', 100, -30);
+await readMeter('electricity', 2_400, -30);
+await readMeter('water', 112.5, 0);
 
 // Vera moved out: the deposit is being settled.
 await liam.call('POST', '/payments/records', {
@@ -213,6 +241,7 @@ The demo is ready. Open http://localhost:5173 (start it with: npm run dev:web)
   tom@demo.test     tenant who pays a Paybill, then reports the M-Pesa code
   amina@demo.test   tenant who is moving out
   vera@demo.test    moved out, the deposit is being settled
+  dan@demo.test     tenant who asked to leave early
   ian@demo.test     invited, has not answered yet
 
   Password for everyone: ${PASSWORD}

@@ -54,6 +54,14 @@ export const initials = (name: string) => {
 
 export const formatMoney = (amount: number) => `KES ${amount.toLocaleString('en-KE')}`;
 
+/** This month and the ones before it, newest first: "2027-01", "2026-12"... */
+export const lastMonths = (count: number) => {
+  const now = new Date();
+  return Array.from({ length: count }, (_, ago) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - ago, 1)).toISOString().slice(0, 7),
+  );
+};
+
 /** Today, or so many days later, as the API and date fields write it: "2027-01-31". */
 export const today = (daysLater = 0) =>
   new Date(Date.now() + daysLater * 86_400_000).toISOString().slice(0, 10);

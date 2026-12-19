@@ -30,15 +30,15 @@ const pages = {
   payment: (id: string) => `/payments/${id}`,
   payment_account: () => null,
   repair: (id: string) => `/repairs/${id}`,
-  move_out: () => '/moving-out',
+  move_out: (id: string, forTenant: boolean) => (forTenant ? '/moving-out' : `/move-outs/${id}`),
 };
 
-/** Where to read more, if it is about the home that is open now. */
+/** Where to read more, if it is about the organization that is open now. */
 function useLinkOf() {
   const { current } = useWorkspace();
   return ({ organizationId, link }: Notification) =>
-    isTenant(current?.role) && current?.organization.id === organizationId
-      ? pages[link.type](link.id)
+    current?.organization.id === organizationId
+      ? pages[link.type](link.id, isTenant(current.role))
       : null;
 }
 

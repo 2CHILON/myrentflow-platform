@@ -1,15 +1,19 @@
 import { hasPermission } from '@myrentflow/shared';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
-import { api } from '../../api/client';
-import type { Repair, RepairWithComments } from '../../api/types';
-import { Badge, type Tone } from '../../components/badge';
-import { ButtonLink } from '../../components/button';
-import { Card, PageTitle } from '../../components/card';
-import { Alert, ErrorMessage, Loading } from '../../components/feedback';
-import { Field, Form, TextArea } from '../../components/form';
-import { formatMoment } from '../../lib/format';
-import { useWorkspace, useWorkspaceQuery } from '../../session/workspace';
+import { useNavigate, useParams } from 'react-router';
+import { api } from '../api/client';
+import type { Repair, RepairWithComments } from '../api/types';
+import { Badge, type Tone } from '../components/badge';
+import { ButtonLink } from '../components/button';
+import { Card, PageTitle } from '../components/card';
+import { Alert, ErrorMessage, Loading } from '../components/feedback';
+import { Field, Form, TextArea } from '../components/form';
+import { PropertySelect, UnitSelect, usePropertyChoice } from '../components/place-fields';
+import { LinkRow, Rows } from '../components/rows';
+import { Place } from '../components/who';
+import { formatMoment, isTenant } from '../lib/format';
+import { useWorkspace, useWorkspaceQuery } from '../session/workspace';
+import { RepairWork } from './staff/repair-work';
 
 const statuses: Record<Repair['status'], { label: string; tone: Tone }> = {
   open: { label: 'Reported', tone: 'warn' },
@@ -24,7 +28,8 @@ export function RepairsPage() {
   if (list.isPending) return <Loading />;
   if (list.isError) return <ErrorMessage error={list.error} retry={() => void list.refetch()} />;
 
-  const { repairs } = list.data;
+  const open = list.data.repairs.filter(({ status }) => status !== 'closed');
+  const closed = list.data.repairs.filter(({ status }) => status === 'closed');
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -33,47 +38,66 @@ export function RepairsPage() {
           <ButtonLink to="/repairs/new">Report a repair</ButtonLink>
         )}
       </div>
-      {repairs.length === 0 && (
-        <Card>
-          <p className="text-muted">No repairs.</p>
-        </Card>
-      )}
-      <ul className="space-y-3">
-        {repairs.map(({ id, title, status, createdAt }) => (
-          <li key={id}>
-            <Link
-              to={`/repairs/${id}`}
-              className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 hover:border-brand"
-            >
-              <span className="min-w-0">
-                <span className="font-medium wrap-anywhere">{title}</span>
-                <span className="block text-sm text-muted">{formatMoment(createdAt)}</span>
-              </span>
-              <Badge tone={statuses[status].tone}>{statuses[status].label}</Badge>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <RepairList title="Open" repairs={open} />
+      {closed.length > 0 && <RepairList title="Closed" repairs={closed} />}
     </>
+  );
+}
+
+function RepairList({ title, repairs }: { title: string; repairs: Repair[] }) {
+  return (
+    <Card title={title}>
+      {repairs.length === 0 && <p className="text-muted">No repairs.</p>}
+      <Rows>
+        {repairs.map(({ id, title: name, status, createdAt, propertyId, unitId, costs }) => (
+          <LinkRow
+            key={id}
+            to={`/repairs/${id}`}
+            title={name}
+            below={
+              <>
+                {costs && (
+                  <span className="block">
+                    <Place propertyId={propertyId} unitId={unitId} />
+                  </span>
+                )}
+                {formatMoment(createdAt)}
+              </>
+            }
+            beside={
+              costs?.needsApproval && status !== 'closed' ? (
+                <Badge tone="warn">Needs approval</Badge>
+              ) : (
+                <Badge tone={statuses[status].tone}>{statuses[status].label}</Badge>
+              )
+            }
+          />
+        ))}
+      </Rows>
+    </Card>
   );
 }
 
 export function NewRepairPage() {
   const navigate = useNavigate();
+  const { current } = useWorkspace();
   return (
     <>
       <PageTitle>Report a repair</PageTitle>
       <Card>
         <Form
           submitLabel="Send"
-          onSubmit={async ({ title, description }) => {
+          onSubmit={async ({ title, description, propertyId, unitId }) => {
+            // Only staff say where: a tenant's repair is always about their own home.
+            const place = unitId ? { unitId } : propertyId ? { propertyId } : {};
             const { repair } = await api<{ repair: Repair }>('/repairs', {
               method: 'POST',
-              body: { title, description },
+              body: { title, description, ...place },
             });
             await navigate(`/repairs/${repair.id}`, { replace: true });
           }}
         >
+          {!isTenant(current?.role) && <WhereFields />}
           <Field
             label="What is broken?"
             name="title"
@@ -95,6 +119,16 @@ export function NewRepairPage() {
   );
 }
 
+function WhereFields() {
+  const choice = usePropertyChoice();
+  return (
+    <>
+      <PropertySelect choice={choice} />
+      <UnitSelect propertyId={choice.propertyId} none="Shared area, such as the stairs" />
+    </>
+  );
+}
+
 export function RepairPage() {
   const { repairId } = useParams();
   const { current } = useWorkspace();
@@ -103,8 +137,8 @@ export function RepairPage() {
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorMessage error={query.error} retry={() => void query.refetch()} />;
 
-  const { title, description, status, reportedBy, createdAt, resolution, comments } =
-    query.data.repair;
+  const { repair } = query.data;
+  const { title, description, status, reportedBy, createdAt, resolution, comments, costs } = repair;
   const mayComment = current !== null && hasPermission(current.role, 'repair:comment');
   return (
     <>
@@ -115,7 +149,7 @@ export function RepairPage() {
       {status === 'closed' && (
         <Alert tone="good">
           {resolution ?? 'This repair is closed.'}
-          {mayComment && ' Not solved? Write a message below.'}
+          {mayComment && !costs && ' Not solved? Write a message below.'}
         </Alert>
       )}
       <Card>
@@ -123,7 +157,13 @@ export function RepairPage() {
         <p className="mt-2 text-sm text-muted">
           {reportedBy}, {formatMoment(createdAt)}
         </p>
+        {costs && (
+          <p className="text-sm text-muted">
+            <Place propertyId={repair.propertyId} unitId={repair.unitId} />
+          </p>
+        )}
       </Card>
+      {costs && <RepairWork repair={repair} costs={costs} />}
       <Card title="Messages">
         {comments.length === 0 && <p className="text-muted">No messages yet.</p>}
         <ul className="space-y-3">

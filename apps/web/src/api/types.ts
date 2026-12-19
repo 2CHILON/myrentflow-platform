@@ -46,9 +46,101 @@ export interface Occupancy {
   tenants: number;
 }
 
+export interface Tenancy {
+  id: string;
+  propertyId: string;
+  unitId: string;
+  startDate: string;
+  terms: { rentAmount: number; depositAmount: number; serviceCharge: number };
+  status: 'active' | 'notice_given' | 'vacated' | 'closed';
+  moveOutDate: string | null;
+  vacatedAt: string | null;
+  doorNumber: string | null;
+  tenant: { name: string; email: string; phone: string | null } | null;
+}
+
+export interface Property {
+  id: string;
+  name: string;
+  location: { address?: string; city: string };
+}
+
+export interface Unit {
+  id: string;
+  doorNumber: string;
+  status: 'vacant' | 'occupied' | 'notice_given';
+}
+
+export interface Balances {
+  owed: number;
+  overdue: number;
+  balances: {
+    tenancyId: string;
+    propertyId: string;
+    doorNumber: string;
+    tenantName: string;
+    owed: number;
+    overdue: number;
+  }[];
+}
+
+export type MeterType = 'water' | 'electricity';
+
+export interface Reading {
+  id: string;
+  unitId: string;
+  type: MeterType;
+  value: number;
+  readAt: string;
+  usage: number | null;
+  billed: boolean;
+  voided: { at: string; reason: string } | null;
+}
+
+export interface Meters {
+  utilities: { waterRate: number; electricityRate: number; garbageFee: number };
+  units: {
+    id: string;
+    doorNumber: string;
+    water: Reading | null;
+    electricity: Reading | null;
+  }[];
+}
+
+interface Collected {
+  expected: number;
+  collected: number;
+  outstanding: number;
+}
+type RentFigures = Record<'rent' | 'serviceCharge' | 'utilities' | 'total' | 'deposits', Collected>;
+
+export interface RentReport {
+  totals: RentFigures;
+  properties: ({ id: string; name: string } & RentFigures)[];
+}
+
+export interface RepairReport {
+  totals: { repairs: number; cost: number };
+  properties: { id: string; name: string; repairs: number; cost: number }[];
+}
+
+export interface RefundReport {
+  totals: { moveOuts: number; deposits: number; deductions: number; refunded: number };
+  refunds: {
+    moveOutId: string;
+    propertyId: string;
+    doorNumber: string | null;
+    tenantName: string | null;
+    refunded: number;
+    transactionCode: string | null;
+    completedAt: string;
+  }[];
+}
+
 export interface OccupancyReport {
   totals: Occupancy;
   properties: ({ id: string; name: string; location: { city: string } } & Occupancy)[];
+  growth: { month: string; movedIn: number; movedOut: number; tenants: number }[];
 }
 
 export interface Notification {
@@ -105,6 +197,7 @@ export type PaymentOptions =
 
 export interface Payment {
   id: string;
+  tenancyId: string;
   method: 'mpesa' | 'bank' | 'deposit';
   amount: number;
   status:
@@ -119,6 +212,9 @@ export interface Payment {
   failureReason: string | null;
   createdAt: string;
   reportedCode: string | null;
+  /** The staff member who confirmed, rejected or recorded it; null when M-Pesa did. */
+  handledBy: string | null;
+  reversal: { number: string; of: string | null } | null;
   receipt: {
     number: string;
     mpesaReceipt: string | null;
@@ -133,6 +229,8 @@ export interface Payment {
 
 export interface Repair {
   id: string;
+  propertyId: string;
+  unitId: string | null;
   title: string;
   description: string;
   status: 'open' | 'approved' | 'in_progress' | 'closed';
@@ -140,6 +238,14 @@ export interface Repair {
   createdAt: string;
   resolution: string | null;
   closedAt: string | null;
+  /** Only sent to staff. */
+  costs?: {
+    estimated: number | null;
+    approved: number;
+    approvedBy: string | null;
+    needsApproval: boolean;
+    final: number | null;
+  };
 }
 
 export interface RepairWithComments extends Repair {
@@ -152,9 +258,11 @@ export type RefundTo =
 
 export interface MoveOut {
   id: string;
+  tenancyId: string;
   status: 'requested' | 'scheduled' | 'settling' | 'completed' | 'cancelled';
   moveOutDate: string;
   noticeDays: number;
+  reason: string | null;
   cancelReason: string | null;
   requestedBy: string;
   refundTo: RefundTo;
@@ -162,6 +270,9 @@ export interface MoveOut {
     lines: { label: string; amount: number }[];
     refund: number;
     stillOwed: number;
+    /** True if the deposit was paid before MyRentFlow: the landlord may correct it. */
+    depositAssumed: boolean;
+    deductions: { reason: string; amount: number }[];
   } | null;
   refund: {
     amount: number;
@@ -170,3 +281,7 @@ export interface MoveOut {
     paidOn: string | null;
   } | null;
 }
+
+/** Caretakers see dates and statuses, but no money and no bank details. */
+type MoneyParts = 'refundTo' | 'settlement' | 'refund';
+export type StaffMoveOut = Omit<MoveOut, MoneyParts> & Partial<Pick<MoveOut, MoneyParts>>;

@@ -111,7 +111,7 @@ describe('paying', () => {
     open('/pay');
 
     await press('Send request to my phone');
-    expect(await screen.findByText('Waiting for your PIN')).toBeTruthy();
+    expect(await screen.findByText('Waiting for the PIN')).toBeTruthy();
     expect(sent('POST /payments')[0]?.body).toEqual({ amount: 9000, phone: user.phone });
 
     routes['GET /payments/p1'] = { payment: { ...payment, status: 'confirmed', receipt } };

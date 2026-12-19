@@ -1,5 +1,16 @@
 import { hasPermission, type Permission, type Role } from '@myrentflow/shared';
-import { Bell, House, ReceiptText, Wrench, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  ChartColumn,
+  DoorOpen,
+  Gauge,
+  House,
+  Menu,
+  ReceiptText,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { isTenant } from '../lib/format';
 
 interface MenuItem {
@@ -8,23 +19,48 @@ interface MenuItem {
   icon: LucideIcon;
   /** Only shown to roles with this permission. Left out: everyone. */
   permission?: Permission;
-  /** Pages about one's own home. */
-  tenantOnly?: boolean;
+  /** Pages about one's own home, or about the homes of others. Left out: both. */
+  only?: 'tenant' | 'staff';
+  /** On phones there is no room for it: it is on the "More" page instead. */
+  inMore?: boolean;
+  onlyOnPhones?: boolean;
 }
 
 /**
- * One list for all roles; profile, settings and log out are in account.tsx. Hiding an item is only for convenience: the API
- * checks every request itself, so knowing a hidden address gains nothing.
+ * One list for all roles; profile, settings and log out are in account.tsx.
+ * Hiding an item is only for convenience: the API checks every request itself,
+ * so knowing a hidden address gains nothing.
  */
 const items: MenuItem[] = [
   { to: '/', label: 'Home', icon: House },
-  { to: '/bills', label: 'Bills', icon: ReceiptText, permission: 'charge:read', tenantOnly: true },
-  { to: '/repairs', label: 'Repairs', icon: Wrench, permission: 'repair:read', tenantOnly: true },
+  { to: '/bills', label: 'Bills', icon: ReceiptText, permission: 'charge:read', only: 'tenant' },
+  { to: '/payments', label: 'Payments', icon: ReceiptText, permission: 'payment:confirm' },
+  { to: '/repairs', label: 'Repairs', icon: Wrench, permission: 'repair:read' },
+  {
+    to: '/tenants',
+    label: 'Tenants',
+    icon: Users,
+    permission: 'tenancy:read',
+    only: 'staff',
+    inMore: true,
+  },
+  { to: '/meters', label: 'Meters', icon: Gauge, permission: 'meter:record', inMore: true },
+  {
+    to: '/move-outs',
+    label: 'Moving out',
+    icon: DoorOpen,
+    permission: 'moveout:read',
+    only: 'staff',
+    inMore: true,
+  },
+  { to: '/reports', label: 'Reports', icon: ChartColumn, permission: 'report:rent', inMore: true },
   { to: '/notifications', label: 'Notifications', icon: Bell },
+  { to: '/more', label: 'More', icon: Menu, only: 'staff', onlyOnPhones: true },
 ];
 
 export const menuFor = (role: Role | undefined, list: MenuItem[] = items) =>
   list.filter(
-    ({ permission, tenantOnly }) =>
-      (!permission || (role && hasPermission(role, permission))) && (!tenantOnly || isTenant(role)),
+    ({ permission, only }) =>
+      (!permission || (role && hasPermission(role, permission))) &&
+      (!only || (only === 'tenant') === isTenant(role)),
   );

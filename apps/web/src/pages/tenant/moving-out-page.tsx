@@ -5,10 +5,10 @@ import type { MoveOut, MyHome } from '../../api/types';
 import { Badge, type Tone } from '../../components/badge';
 import { Button } from '../../components/button';
 import { Card, PageTitle } from '../../components/card';
-import { Details } from '../../components/details';
+import { RefundPaidDetails, RefundToDetails, SettlementDetails } from '../../components/deposit';
 import { Alert, ErrorMessage, Loading } from '../../components/feedback';
 import { Field, Form, TextArea } from '../../components/form';
-import { formatDay, formatMoney, today } from '../../lib/format';
+import { formatDay, today } from '../../lib/format';
 import { useWorkspace, useWorkspaceQuery } from '../../session/workspace';
 import { readRefundTo, RefundToFields } from './refund-to-fields';
 
@@ -136,31 +136,12 @@ function Progress({ moveOut, reload }: { moveOut: MoveOut; reload: Reload }) {
       </Card>
       {settlement && (
         <Card title={status === 'completed' ? 'Your deposit' : 'Your deposit so far'}>
-          <Details
-            rows={[
-              ...settlement.lines.map((line): [string, string] => [
-                line.label,
-                formatMoney(line.amount),
-              ]),
-              ['Refund to you', <strong key="refund">{formatMoney(settlement.refund)}</strong>],
-              [
-                'You still owe',
-                settlement.stillOwed > 0 ? formatMoney(settlement.stillOwed) : null,
-              ],
-            ]}
-          />
+          <SettlementDetails settlement={settlement} forTenant />
         </Card>
       )}
       {refund && refund.amount > 0 && (
         <Card title="Refund paid">
-          <Details
-            rows={[
-              ['Amount', formatMoney(refund.amount)],
-              ['Method', refund.method === 'bank' ? 'Bank' : 'M-Pesa'],
-              ['Transaction code', refund.transactionCode],
-              ['Paid on', refund.paidOn ? formatDay(refund.paidOn) : null],
-            ]}
-          />
+          <RefundPaidDetails refund={refund} />
         </Card>
       )}
       {status !== 'completed' && <WhereRefundGoes moveOut={moveOut} reload={reload} />}
@@ -177,17 +158,7 @@ function WhereRefundGoes({ moveOut, reload }: { moveOut: MoveOut; reload: Reload
   if (!editing) {
     return (
       <Card title="Where your refund goes">
-        <Details
-          rows={
-            refundTo.method === 'mpesa'
-              ? [['M-Pesa', refundTo.phone || 'No number yet']]
-              : [
-                  ['Bank', refundTo.bankName],
-                  ['Name on the account', refundTo.accountName],
-                  ['Account number', refundTo.accountNumber],
-                ]
-          }
-        />
+        <RefundToDetails refundTo={refundTo} />
         <Button variant="secondary" className="mt-3" onClick={() => setEditing(true)}>
           Change
         </Button>

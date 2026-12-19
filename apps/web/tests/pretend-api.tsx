@@ -33,6 +33,7 @@ const defaults = () => ({
   'GET /stats/occupancy': {
     totals: { units: 12, filled: 2, vacant: 10, soonEmpty: 1, occupancyPercent: 17, tenants: 2 },
     properties: [],
+    growth: [],
   },
   'GET /me/home': {
     tenancy: { status: 'active', startDate: '2024-06-01', moveOutDate: null, vacatedAt: null },
@@ -41,6 +42,8 @@ const defaults = () => ({
   },
   'GET /me/bills': { owed: 9000, overdue: 0, credit: 0, awaitingConfirmation: 0, charges: [] },
   'GET /payments': { payments: [] },
+  'GET /repairs': { repairs: [] },
+  'GET /move-outs': { moveOuts: [] },
 });
 
 beforeEach(() => {
