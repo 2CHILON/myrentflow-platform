@@ -26,3 +26,6 @@ export const authLimiter = limiter(15, 10);
 
 /** Code submissions: 20 per 15 minutes per IP (each code also allows only 5 tries). */
 export const codeLimiter = limiter(15, 20);
+
+/** Invitations: 60 per 15 minutes per IP, so nobody can use us to send bulk email. */
+export const inviteLimiter = limiter(15, 60);

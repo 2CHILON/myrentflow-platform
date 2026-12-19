@@ -41,6 +41,7 @@ export const PERMISSIONS = [
   'report:repair_costs',
   'meter:read',
   'meter:record',
+  'tenant:invite',
   'membership:manage',
   'lease_terms:manage',
   'property:manage',
@@ -93,6 +94,7 @@ const LANDLORD: readonly Permission[] = [
   'property:view_3d',
   'report:rent',
   'report:repair_costs',
+  'tenant:invite',
 ];
 
 /** Everything a landlord can do, across the whole organization, plus management. */

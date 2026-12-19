@@ -30,6 +30,7 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 | `report:repair_costs` | ➖ | ➖ | ➖ | ✅ | ✅ | LAN-03 |
 | `meter:read` | ➖ | ➖ | ➖ | ➖ | ✅ | PMG-02 |
 | `meter:record` | ➖ | ➖ | ✅ | ✅ | ✅ | TEN-06 |
+| `tenant:invite` | ➖ | ➖ | ➖ | ✅ | ✅ | PMG-03 |
 | `membership:manage` (assign people) | ➖ | ➖ | ➖ | ➖ | ✅ | PMG-03 |
 | `lease_terms:manage` | ➖ | ➖ | ➖ | ➖ | ✅ | PMG-04 |
 | `property:manage` (create, edit) | ➖ | ➖ | ➖ | ➖ | ✅ | PMG-03 |
