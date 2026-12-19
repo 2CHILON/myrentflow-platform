@@ -34,6 +34,8 @@ const tenancySchema = new Schema(
       ),
       required: true,
     },
+    /** Last month billed, e.g. "2027-01"; kept by the billing module. */
+    billedThrough: { type: String },
     status: { type: String, enum: TENANCY_STATUSES, default: 'active' },
   },
   { timestamps: true },
