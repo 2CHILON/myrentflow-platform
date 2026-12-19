@@ -2,6 +2,24 @@
 
 How to run MyRentFlow on your own machine.
 
+## Just want to look around?
+
+The demo needs no database and no `.env` file. From the repository root, after `npm install`, run these in **two terminals**:
+
+```bash
+npm run demo:api
+```
+
+```bash
+npm run dev:web
+```
+
+Open <http://localhost:5173>. The first terminal lists the example people and their password. If you create your own account, its codes appear there too, instead of in an email.
+
+The demo uses a throw-away database that only this computer can reach; `Ctrl+C` stops it and deletes everything. It never reads `.env`. Both the demo and the real API use port 4000, so run one at a time. Login attempts are limited to 10 per 15 minutes; restarting the demo resets that.
+
+The rest of this page is for working with your own database.
+
 ## Prerequisites
 
 | Tool | Version | Check |
@@ -62,6 +80,16 @@ curl http://localhost:4000/health
 
 Login codes and other emails are printed in this console until email sending is connected.
 
+## 5. Run the web app
+
+In a second terminal:
+
+```bash
+npm run dev:web
+```
+
+Open <http://localhost:5173>. It expects the API on `http://localhost:4000`; set `VITE_API_URL` in `apps/web/.env` for another address. Use `localhost` and not `127.0.0.1`, because the API only accepts the addresses in `CORS_ORIGINS`.
+
 ## M-Pesa sandbox
 
 Optional: without it the API runs normally, with payments switched off. The sandbox uses test money only.
@@ -81,6 +109,8 @@ Run these from the repository root:
 | Command | What it does |
 | --- | --- |
 | `npm run dev:api` | Start the API in watch mode |
+| `npm run dev:web` | Start the web app; changes appear as you save |
+| `npm run demo:api` | Start the API with example data instead of your database |
 | `npm test` | Run all tests |
 | `npm run mpesa:try -- 0712345678` | Send a test M-Pesa prompt through the sandbox |
 | `npm run lint` | Check code for common mistakes (ESLint) |
