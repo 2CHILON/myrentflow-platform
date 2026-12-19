@@ -30,5 +30,8 @@ export const codeLimiter = limiter(15, 20);
 /** Invitations: 60 per 15 minutes per IP, so nobody can use us to send bulk email. */
 export const inviteLimiter = limiter(15, 60);
 
+/** Repairs and comments: 60 per 15 minutes per IP, because each one emails people. */
+export const messageLimiter = limiter(15, 60);
+
 /** Payment prompts: 30 per 15 minutes per IP, so nobody can flood a phone with them. */
 export const paymentLimiter = limiter(15, 30);
