@@ -3,9 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    // Worker threads instead of the default child processes: on Windows the
-    // process pool crashed intermittently (exit code 0xC0000409) with several
-    // test files running at once; threads were stable over repeated runs.
+    // Worker threads instead of the default child processes. Both crash now and
+    // then on Windows (exit code 0xC0000409); scripts/run-tests.mjs retries that.
     pool: 'threads',
     include: ['tests/**/*.test.ts'],
     globalSetup: ['tests/global-setup.ts'],
