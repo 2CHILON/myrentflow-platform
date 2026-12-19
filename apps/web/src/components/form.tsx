@@ -1,4 +1,10 @@
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useId,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { Button } from './button';
 import { ErrorMessage } from './feedback';
 
@@ -31,6 +37,28 @@ export function Field({ label, hint, ...input }: FieldProps) {
   );
 }
 
+interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  name: string;
+}
+
+export function TextArea({ label, ...textarea }: TextAreaProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block font-medium">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={4}
+        className="w-full rounded-lg border border-line bg-surface p-3 text-base"
+        {...textarea}
+      />
+    </div>
+  );
+}
+
 /** The 6 digits from an email. Phones show a number pad and can fill the code in. */
 export function CodeField() {
   return (
@@ -50,7 +78,7 @@ export function CodeField() {
 interface FormProps {
   submitLabel: string;
   onSubmit: (values: Record<string, string>) => Promise<void>;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** Collects the fields by name, sends them once, and shows what went wrong. */
