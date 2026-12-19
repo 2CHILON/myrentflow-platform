@@ -2,10 +2,10 @@ import { Types } from 'mongoose';
 import { env } from '../../config/env.js';
 import { AppError } from '../../errors/app-error.js';
 import { logger } from '../../lib/logger.js';
-import { mailer } from '../../lib/mailer.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
-import { staffEmails } from '../memberships/staff-contacts.js';
+import { staffMembers } from '../memberships/staff-contacts.js';
+import { notify } from '../notifications/notify.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UserModel } from '../users/user.model.js';
 import { credentialsOf, lockKeys, mpesa } from './mpesa-account.js';
@@ -38,27 +38,28 @@ async function refuseWhilePaying(scope: Scope, propertyId?: string | null) {
 }
 
 /**
- * Whoever changes the Till can redirect the rent, so every change is emailed to
+ * Whoever changes the Till can redirect the rent, so every change is always emailed to
  * all owners and managers, and to the landlords whose rent it is.
  */
 async function alertEveryone(scope: Scope, account: PaymentAccountDocument, change: string) {
-  try {
+  const { _id, organizationId, propertyId, kind, number } = account;
+  await notify(organizationId, { type: 'payment_account', id: _id }, async () => {
     const [to, user, property] = await Promise.all([
-      staffEmails(scope.organizationId, ['property_manager', 'landlord'], account.propertyId),
+      staffMembers(organizationId, ['property_manager', 'landlord'], propertyId),
       UserModel.findById(scope.userId),
-      account.propertyId ? PropertyModel.findById(account.propertyId) : null,
+      propertyId ? PropertyModel.findById(propertyId) : null,
     ]);
     const where = property?.name ?? 'all properties without their own account';
     const who = `${user?.name ?? 'Someone'} (${user?.email ?? 'unknown'})`;
-    const subject = `Payment account changed: ${where}`;
-    const text = [
-      `${who} ${change} for ${where}: ${account.kind} ${account.number}.`,
-      'If you did not expect this, contact them now: this account receives the rent.',
-    ].join('\n\n');
-    await Promise.all(to.map((email) => mailer.send({ to: email, subject, text })));
-  } catch (error) {
-    logger.error({ err: error, accountId: account.id as string }, 'Payment account alert failed');
-  }
+    return {
+      to,
+      title: `Payment account changed: ${where}`,
+      body: [
+        `${who} ${change} for ${where}: ${kind} ${number}.`,
+        'If you did not expect this, contact them now: this account receives the rent.',
+      ].join('\n\n'),
+    };
+  });
 }
 
 /** Replaces the whole account, keys included; new keys start untested. */
