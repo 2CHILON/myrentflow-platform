@@ -27,7 +27,7 @@ The email contains no secret link. Only someone signed in with a **confirmed acc
 | `GET /invitations` | `tenant:invite` | landlords see tenant invitations for their properties; managers see all |
 | `DELETE /invitations/:id` | `tenant:invite` | cancels a pending invitation, same visibility as the list |
 
-Sending is limited to 60 invitations per 15 minutes per IP address. The list returns the latest 200.
+What staff reach after joining is changed with the [staff API](staff.md). Sending is limited to 60 invitations per 15 minutes per IP address. The list returns the latest 200.
 
 ### `POST /invitations/tenants`
 
