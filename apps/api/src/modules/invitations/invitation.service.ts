@@ -260,7 +260,7 @@ async function startTenancy(
   );
   const property = await PropertyModel.findById(unit.propertyId).session(session);
   if (!property) throw new Error('Unit without a property');
-  await billTenancy(tenancy!, property.rentDueDay, new Date(), session);
+  await billTenancy(tenancy!, property, new Date(), session);
 
   const [membership] = await MembershipModel.create(
     [{ userId, organizationId, role: 'tenant', tenancyId: tenancy!._id }],

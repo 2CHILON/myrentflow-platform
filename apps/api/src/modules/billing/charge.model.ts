@@ -26,6 +26,18 @@ const chargeSchema = new Schema(
     amount: money,
     amountPaid: { ...money, default: 0 },
     dueDate: { type: Date, required: true },
+    /** Water and electricity: how the amount was worked out. */
+    meter: {
+      type: new Schema(
+        {
+          previous: { type: Number, required: true },
+          current: { type: Number, required: true },
+          usage: { type: Number, required: true },
+          rate: { type: Number, required: true },
+        },
+        { _id: false },
+      ),
+    },
   },
   { timestamps: true },
 );
@@ -63,5 +75,6 @@ export function toChargeView(charge: ChargeDocument) {
     status: statusOf(charge),
     dueDate: charge.dueDate,
     overdue: isOverdue(charge),
+    meter: charge.meter ?? null,
   };
 }

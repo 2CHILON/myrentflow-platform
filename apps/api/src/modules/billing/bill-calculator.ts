@@ -13,8 +13,14 @@ export interface BillableTenancy {
   terms: { rentAmount: number; depositAmount: number; serviceCharge: number };
 }
 
+/** What the property decides: when bills are due, and the monthly garbage fee. */
+export interface BillingRules {
+  rentDueDay: number;
+  garbageFee: number;
+}
+
 export interface Bill {
-  type: 'deposit' | 'rent' | 'service';
+  type: 'deposit' | 'rent' | 'service' | 'garbage';
   period: string; // e.g. "2027-01"
   amount: number;
   dueDate: Date;
@@ -27,6 +33,12 @@ const later = (a: Date, b: Date) => (a > b ? a : b);
 export const toPeriod = (date: Date) => date.toISOString().slice(0, 7);
 const dayIn = (period: string, day: number) =>
   new Date(`${period}-${String(day).padStart(2, '0')}T00:00:00Z`);
+
+/** The first due day after `now`, for bills made in the middle of a month. */
+export function nextDueDate(dueDay: number, now: Date): Date {
+  const thisMonth = dayIn(toPeriod(now), dueDay);
+  return thisMonth > now ? thisMonth : dayIn(nextPeriod(toPeriod(now)), dueDay);
+}
 
 function nextPeriod(period: string): string {
   const date = dayIn(period, 1);
@@ -48,7 +60,7 @@ function shareOfMonth(start: Date): number {
  * - Someone who already lived there before joining MyRentFlow starts with a
  *   full current month: no old rent and no second deposit.
  */
-export function missingBills(tenancy: BillableTenancy, dueDay: number, now: Date) {
+export function missingBills(tenancy: BillableTenancy, rules: BillingRules, now: Date) {
   const { startDate, createdAt, billedThrough, terms } = tenancy;
   const joined = startOfDay(createdAt);
   const movingIn = toPeriod(startDate) >= toPeriod(joined);
@@ -61,7 +73,7 @@ export function missingBills(tenancy: BillableTenancy, dueDay: number, now: Date
   while (period <= toPeriod(now) || through === null) {
     const isFirst = period === firstPeriod;
     const share = isFirst && movingIn ? shareOfMonth(startDate) : 1;
-    let dueDate = dayIn(period, dueDay);
+    let dueDate = dayIn(period, rules.rentDueDay);
     // Never ask for money before the person joined or moves in.
     if (isFirst) dueDate = movingIn ? later(startOfDay(startDate), joined) : later(dueDate, joined);
 
@@ -71,6 +83,7 @@ export function missingBills(tenancy: BillableTenancy, dueDay: number, now: Date
     bills.push(
       { type: 'rent', period, amount: Math.round(terms.rentAmount * share), dueDate },
       { type: 'service', period, amount: Math.round(terms.serviceCharge * share), dueDate },
+      { type: 'garbage', period, amount: Math.round(rules.garbageFee * share), dueDate },
     );
     through = period;
     period = nextPeriod(period);

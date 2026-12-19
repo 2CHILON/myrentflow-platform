@@ -18,12 +18,12 @@ Anything out of reach answers **404**.
   "overdue": 0,
   "credit": 0,
   "charges": [
-    { "id": "...", "type": "rent", "period": "2027-01", "amount": 10000, "amountPaid": 0, "status": "unpaid", "dueDate": "2027-01-05T00:00:00.000Z", "overdue": false }
+    { "id": "...", "type": "rent", "period": "2027-01", "amount": 10000, "amountPaid": 0, "status": "unpaid", "dueDate": "2027-01-05T00:00:00.000Z", "overdue": false, "meter": null }
   ]
 }
 ```
 
-`credit` is money paid ahead; the next bills use it automatically. `type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first.
+`credit` is money paid ahead; the next bills use it automatically. `type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first. For water and electricity, `meter` shows how the amount was worked out: `{ "previous": 100, "current": 112.5, "usage": 12.5, "rate": 150 }`.
 
 ### `GET /balances`
 
@@ -43,13 +43,14 @@ Tenancies that owe nothing are left out.
 
 | Situation | Bills |
 | --- | --- |
-| Tenant accepts an invitation | deposit, plus rent and service charge for the **days left** in the first month (moving in on 20 January pays 12/31), due on the move-in day |
-| Each new month | full rent and service charge, due on the property's `rentDueDay` |
+| Tenant accepts an invitation | deposit, plus rent, service charge and garbage fee for the **days left** in the first month (moving in on 20 January pays 12/31), due on the move-in day |
+| Each new month | full rent, service charge and garbage fee, due on the property's `rentDueDay` |
 | Tenant already lived there (start date before the month they accept) | a full current month; no older rent and no deposit, because those were settled before MyRentFlow |
+| A water or electricity meter is read | the units used, see [meters](meters.md#how-a-reading-becomes-a-bill) |
 | Amount is 0 | no bill |
 | Tenancy has ended | no new bills |
 
-Amounts are copied from the tenancy's agreed terms when the bill is made. Changing the rent affects the next bill and never rewrites an old one. Months and days are in UTC.
+Rent, deposit and service charge are copied from the tenancy's agreed terms when the bill is made, utility prices from the property. Changing a price affects the next bill and never rewrites an old one. Months and days are in UTC.
 
 `rentDueDay` (1 to 28, default 5) is set with `POST /properties` or `PATCH /properties/:id`. It stops at 28 so that every month has that day.
 

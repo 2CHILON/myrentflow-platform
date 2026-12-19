@@ -45,11 +45,14 @@ Creates the property **and all of its units** in one step.
   "building": { "floors": 7, "unitsPerFloor": 6 },
   "numbering": { "template": "{floor}{unit:02}" },
   "defaults": { "rentAmount": 10000, "depositAmount": 10000, "serviceCharge": 500 },
-  "rentDueDay": 5
+  "rentDueDay": 5,
+  "utilities": { "waterRate": 150, "electricityRate": 25.5, "garbageFee": 300 }
 }
 ```
 
 **201** `{ "property": { ... }, "unitCount": 42 }`
+
+`utilities` is optional; see [meter prices](meters.md#prices).
 
 #### Door numbering
 
@@ -65,7 +68,7 @@ Creates the property **and all of its units** in one step.
 
 ### `PATCH /properties/:id`
 
-Any of `name`, `location`, `rentDueDay`, `defaults` (each default optional):
+Any of `name`, `location`, `rentDueDay`, `defaults`, `utilities` (each amount inside them optional):
 
 ```json
 { "defaults": { "rentAmount": 11000 } }

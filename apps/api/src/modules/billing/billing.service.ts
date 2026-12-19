@@ -5,7 +5,7 @@ import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
 import { settleBills } from '../payments/allocation.js';
 import { PaymentModel } from '../payments/payment.model.js';
-import { PropertyModel } from '../properties/property.model.js';
+import { PropertyModel, type PropertyDocument } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel, type TenancyDocument } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
@@ -13,18 +13,23 @@ import { missingBills, toPeriod } from './bill-calculator.js';
 import { ChargeModel, isOverdue, toChargeView, type ChargeDocument } from './charge.model.js';
 
 /**
- * Creates the bills a tenancy is missing, then pays them from any credit. Safe to repeat: each bill is an
- * "insert only if absent" (upsert), and `billedThrough` is saved last, so a
- * run that stops halfway is simply finished by the next one.
+ * Creates the bills a tenancy is missing, then pays them from any credit. Safe
+ * to repeat: each bill is an "insert only if absent" (upsert), and
+ * `billedThrough` is saved last, so a run that stops halfway is simply finished
+ * by the next one.
  */
 export async function billTenancy(
   tenancy: TenancyDocument,
-  dueDay: number,
+  property: PropertyDocument,
   now = new Date(),
   session?: ClientSession,
 ) {
   const options = session ? { session } : {};
-  const { bills, billedThrough } = missingBills(tenancy, dueDay, now);
+  const { bills, billedThrough } = missingBills(
+    tenancy,
+    { rentDueDay: property.rentDueDay, garbageFee: property.utilities.garbageFee },
+    now,
+  );
   const { organizationId, propertyId, unitId, _id: tenancyId } = tenancy;
 
   if (bills.length > 0) {
@@ -62,7 +67,7 @@ export async function runMonthlyBilling(now = new Date()) {
     try {
       const property = await PropertyModel.findById(tenancy.propertyId);
       if (!property) throw new Error('Tenancy without a property');
-      await billTenancy(tenancy, property.rentDueDay, now);
+      await billTenancy(tenancy, property, now);
       result.billed += 1;
     } catch (error) {
       result.failed += 1;
