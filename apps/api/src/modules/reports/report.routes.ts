@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { authenticate } from '../../middleware/authenticate.js';
+import { currentScope, requirePermission } from '../../middleware/authorize.js';
+import { toPeriod } from '../billing/bill-calculator.js';
+import { getRentReport } from './rent-report.service.js';
+
+const reportQuerySchema = z.object({
+  period: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month such as 2027-01')
+    .optional(),
+});
+
+/** Reports for landlords (their properties) and property managers (all of them). */
+export const reportRouter = Router();
+reportRouter.use(authenticate);
+
+reportRouter.get('/rent', requirePermission('report:rent'), async (req, res) => {
+  const { period = toPeriod(new Date()) } = reportQuerySchema.parse(req.query);
+  res.json(await getRentReport(currentScope(req), period));
+});
