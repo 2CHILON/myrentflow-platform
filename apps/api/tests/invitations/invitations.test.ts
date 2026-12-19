@@ -140,7 +140,7 @@ describe('answering an invitation', () => {
     const home = await call(tenant, 'get', '/me/home');
     expect(home.body).toMatchObject({
       tenancy: { status: 'active', terms: { rentAmount: 10_000 } },
-      property: { name: 'Acme House' },
+      property: { name: 'Acme House', noticeDays: 30 },
       unit: { doorNumber: '101' },
     });
   });
