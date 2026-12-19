@@ -42,13 +42,16 @@ Legend: ✅ allowed within scope · 👁️ read-only · ➖ not allowed
 
 ## Notifications
 
-Notifications are not a permission but a routing rule: an event is delivered to every user whose scope covers the record.
+Notifications are not a permission but a routing rule: an event is delivered to every user whose scope covers the record, except the person who caused it. See [notifications](../api/notifications.md).
 
 | Event | Tenant | Caretaker | Landlord | Property manager |
 | --- | :-: | :-: | :-: | :-: |
 | Rent paid | ✅ receipt | ✅ | ✅ | ✅ |
+| Payment to confirm | ➖ | ✅ | ✅ | ✅ after 3 days |
+| Payment account changed | ➖ | ➖ | ✅ | ✅ |
 | Repair created or commented | ✅ own | ✅ | ✅ | ✅ |
 | Repair approved or closed | ✅ own | ✅ | ✅ | ✅ |
+| Repair cost to approve | ➖ | ➖ | ✅ | ✅ |
 | Move-out requested | ✅ own | ✅ | ✅ | ✅ |
 | Deposit refunded | ✅ (last notification) | ➖ | ✅ | ✅ |
 
