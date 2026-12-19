@@ -33,8 +33,8 @@ erDiagram
 | Collection | Key fields | Notes |
 | --- | --- | --- |
 | `users` | `email` (unique), `passwordHash`, `name`, `phone`, `emailVerified`, `mfaEnabled`, `mutedEmails[]`, `status` (`active` / `deleted`) | One per person, independent of organizations; kept when they move out (see [account lifecycle](multi-tenancy.md#account-lifecycle-moving-out-and-moving-on)). |
-| `organizations` | `name`, `country`, `currency`, `lastReceiptNumber` | A management company or independent landlord. |
-| `memberships` | `userId`, `organizationId`, `role`, `propertyIds[]`, `tenancyId`, `status` | Links a user to an organization with a role and scope. `role` is one of `tenant`, `former_tenant`, `caretaker`, `landlord`, `property_manager`. |
+| `organizations` | `name`, `country`, `currency`, `lastReceiptNumber`, `staffVersion` | A management company or independent landlord. |
+| `memberships` | `userId`, `organizationId`, `role`, `propertyIds[]`, `tenancyId`, `status` (`active` / `ended`), `endedAt`, `endedBy` | Links a user to an organization with a role and scope. `role` is one of `tenant`, `former_tenant`, `caretaker`, `landlord`, `property_manager`. |
 | `auth_codes` | `userId`, `purpose` (`verify_email` / `mfa` / `reset_password`), `codeHash`, `expiresAt` | TTL index deletes codes after expiry. |
 | `refresh_tokens` | `userId`, `tokenHash`, `familyId`, `expiresAt`, `revokedAt` | Supports rotation and reuse detection. |
 
