@@ -42,8 +42,8 @@ erDiagram
 
 | Collection | Key fields | Notes |
 | --- | --- | --- |
-| `properties` | `organizationId`, `name`, `location { address, city }`, `building { floors, unitsPerFloor }`, `defaults { rentAmount, depositAmount, serviceCharge }`, `rentDueDay` (1 to 28), `images[] { key, caption }`, `model3dKey` | `building` drives the generated 3D model; `defaults` apply to every unit without its own amount; `images` and `model3dKey` are S3 object keys. Who manages a property is recorded on memberships (`propertyIds`). |
-| `units` | `organizationId`, `propertyId`, `doorNumber`, `floor`, `position`, `rentAmount`, `depositAmount`, `serviceCharge`, `status` (`vacant` / `occupied` / `notice_given`) | Unique on `propertyId + doorNumber`. Amounts are `null` unless the unit overrides the property default. `floor` (0 = ground) and `position` place the unit in the 3D model. |
+| `properties` | `organizationId`, `name`, `location { address, city }`, `building { floors, unitsPerFloor }`, `defaults { rentAmount, depositAmount, serviceCharge }`, `utilities { waterRate, electricityRate, garbageFee }`, `rentDueDay` (1 to 28), `images[] { key, caption }`, `model3dKey` | `building` drives the generated 3D model; `defaults` apply to every unit without its own amount; `images` and `model3dKey` are S3 object keys. Who manages a property is recorded on memberships (`propertyIds`). |
+| `units` | `organizationId`, `propertyId`, `doorNumber`, `floor`, `position`, `rentAmount`, `depositAmount`, `serviceCharge`, `meterVersion`, `status` (`vacant` / `occupied` / `notice_given`) | Unique on `propertyId + doorNumber`. Amounts are `null` unless the unit overrides the property default. `floor` (0 = ground) and `position` place the unit in the 3D model. |
 | `tenancies` | `organizationId`, `propertyId`, `unitId`, `tenantUserId`, `startDate`, `vacatedAt`, `terms { rentAmount, depositAmount, serviceCharge }`, `billedThrough` (last month billed), `ledgerVersion`, `status` (`active` / `notice_given` / `vacated` / `refund_processing` / `closed`) | The record that survives after the tenant leaves. `terms` are the amounts agreed with this tenant, copied on acceptance. A unique index allows one current tenancy per unit. `startDate` and `vacatedAt` also give tenant growth. `endDate`, notice days and refund policy come with `tenant-lifecycle`. |
 | `invitations` | `organizationId`, `email`, `role`, `propertyIds[]`, `unitId`, `startDate`, `terms`, `status` (`pending` / `accepted` / `declined` / `cancelled` / `expired`), `expiresAt`, `invitedBy` | Adds a membership to a new or existing user. Matched on the signed-in user's confirmed email, so there is no secret token. One pending tenant invitation per unit. |
 
@@ -51,9 +51,9 @@ erDiagram
 
 | Collection | Key fields | Notes |
 | --- | --- | --- |
-| `charges` | scope fields, `type` (`deposit` / `rent` / `service` / `water` / `electricity` / `garbage`), `period`, `amount`, `amountPaid`, `dueDate` | One per bill line; unique on `tenancyId + type + period`, so nobody is billed twice. Paid, partly paid or unpaid is worked out from the amounts, not stored. |
+| `charges` | scope fields, `type` (`deposit` / `rent` / `service` / `water` / `electricity` / `garbage`), `period`, `amount`, `amountPaid`, `dueDate`, `meter { previous, current, usage, rate }` | One per bill line; unique on `tenancyId + type + period`, so nobody is billed twice. Paid, partly paid or unpaid is worked out from the amounts, not stored. |
 | `payments` | scope fields, `amount`, `method` (`mpesa` / `bank`), `phone`, `status` (`pending` / `unconfirmed` / `confirmed` / `failed`), `failureReason`, `checkoutRequestId`, `callbackTokenHash`, `mpesaReceipt` (unique), `receiptNumber`, `confirmedAt`, `allocations[] { chargeId, type, period, amount }`, `unallocated` | Confirmed by the Daraja callback, or by asking Safaricom when it does not arrive. `unallocated` is the tenant's credit. One pending payment per tenancy. |
-| `meter_readings` | `organizationId`, `propertyId`, `unitId`, `type`, `reading`, `readAt` | Water, electricity and garbage meters. |
+| `meter_readings` | `organizationId`, `propertyId`, `unitId`, `type` (`water` / `electricity`), `value`, `readAt`, `usage`, `chargeId`, `recordedBy`, `voidedAt`, `voidedBy`, `voidReason` | Never edited or deleted: a mistake is voided with a reason. Garbage has no meter; it is a monthly fee. |
 
 ### Operations
 
@@ -70,7 +70,7 @@ erDiagram
 
 ## Money
 
-Amounts are stored as **whole numbers** in the organization's currency (`organizations.currency`, default KES). Integers avoid floating-point rounding errors (in JavaScript `0.1 + 0.2` is `0.30000000000000004`). Rents and charges are never hard-coded: each property has defaults and each unit can override them.
+Amounts are stored as **whole numbers** in the organization's currency (`organizations.currency`, default KES). Only the water and electricity prices per unit may have 2 decimals; the bill made from them is rounded. Integers avoid floating-point rounding errors (in JavaScript `0.1 + 0.2` is `0.30000000000000004`). Rents and charges are never hard-coded: each property has defaults and each unit can override them.
 
 ## Why separate collections instead of nesting?
 
