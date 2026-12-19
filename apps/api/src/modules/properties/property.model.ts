@@ -41,6 +41,8 @@ const propertySchema = new Schema(
       unitsPerFloor: { type: Number, required: true, min: 1, max: 50 },
     },
     defaults: { type: rentDefaultsSchema, required: true },
+    /** Day of the month rent is due; at most 28, so that every month has it. */
+    rentDueDay: { type: Number, min: 1, max: 28, validate: Number.isInteger, default: 5 },
     images: { type: [imageSchema], default: [] },
     model3dKey: { type: String }, // optional uploaded .glb (phase 2)
   },
