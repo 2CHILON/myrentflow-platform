@@ -21,5 +21,5 @@ MyRentFlow needs about ten AWS services that depend on each other. Clicked toget
 
 - Every change to AWS is a file in a pull request. GitHub checks the files but has no AWS login.
 - A person reads the plan and applies it from their own computer, with a login that expires (`aws login`). There are no long-lived access keys.
-- The state stays on one computer at first and is never committed, because it can contain secrets. It moves to a private S3 bucket before anything important depends on it.
+- The state is never committed, because it can contain secrets. It is kept in a private S3 bucket with old versions and a lock.
 - What Terraform made is changed with Terraform only. Changes made by hand in the console are undone by the next apply.
