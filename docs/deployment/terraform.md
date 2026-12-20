@@ -6,6 +6,8 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 | --- | --- |
 | `versions.tf` | the tools, the Region, the login |
 | `variables.tf` | values that can be changed without touching the rest |
+| `backend.tf` | where the state is kept |
+| `state.tf` | the private bucket for the state |
 | `web-files.tf` | the private bucket for the built web app |
 | `outputs.tf` | what Terraform shows at the end |
 | `tests/` | rules that must never break, checked without AWS |
@@ -38,11 +40,17 @@ Read the last line of the plan before typing `yes`:
 | `-` | will be deleted |
 | `-/+` | will be deleted and created again: its contents are lost |
 
-`terraform destroy` deletes everything that these files created.
+`terraform destroy` would delete everything that these files created. The bucket with the state has `prevent_destroy`, so Terraform refuses, and nothing is deleted.
 
 ## The state
 
-`terraform.tfstate` is Terraform's memory: which real thing on AWS belongs to which lines here. Do not edit, delete or commit it.
+The state is Terraform's memory: which real thing on AWS belongs to which lines here. It can contain secrets. It is kept in a private S3 bucket (`backend.tf`), never in git.
+
+- **Old versions** are kept for 90 days. If the state is damaged, an earlier version can be put back in the S3 console with "Show versions".
+- **A lock** stops two people from applying at the same moment. If a run was cut off and the lock stayed, Terraform shows its ID. Make sure nobody is applying, then run `terraform force-unlock <ID>`.
+- **On a new computer**, `terraform init` is enough to find the state.
+
+The bucket is described in `state.tf`, so its own description is in the state it keeps. To build everything in an empty AWS account: leave out `backend.tf`, apply, write the new bucket's name into `backend.tf`, and run `terraform init -migrate-state`.
 
 ## If something goes wrong
 
