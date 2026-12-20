@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { api } from '../api/client';
 import { Button } from '../components/button';
 import { Card, PageTitle } from '../components/card';
@@ -35,9 +36,14 @@ export function ChooseWorkspacePage() {
       </ul>
       <Invitations />
       {memberships.length === 0 && <NoHomeYet email={user.email} />}
-      <Button variant="link" onClick={() => void signOut()}>
-        Log out
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/settings" className="text-brand underline underline-offset-4">
+          Profile and settings
+        </Link>
+        <Button variant="link" onClick={() => void signOut()}>
+          Log out
+        </Button>
+      </div>
     </main>
   );
 }
