@@ -10,10 +10,14 @@ export const EMAIL_TOPICS = [
 ] as const;
 export type EmailTopic = (typeof EMAIL_TOPICS)[number];
 
+/** What records show instead of the name of someone who deleted their account. */
+export const DELETED_NAME = 'Deleted user';
+
 /**
  * A person's login identity. It belongs to the person, not to any landlord or
  * organization, and is never deleted automatically (see docs/architecture/multi-tenancy.md).
- * What they can see is decided by memberships, added in a later PR.
+ * What they can see is decided by memberships. `deleted` keeps an empty record,
+ * so that the bills and receipts pointing to it still work.
  */
 const userSchema = new Schema(
   {
@@ -26,7 +30,7 @@ const userSchema = new Schema(
     status: { type: String, enum: ['active', 'deleted'], default: 'active' },
     /** Topics this person gets in the app only. */
     mutedEmails: { type: [{ type: String, enum: EMAIL_TOPICS }], default: [] },
-    /** Sessions issued before this moment are invalid (set on password change). */
+    /** Sessions issued before this moment are invalid (set when the password or email changes). */
     passwordChangedAt: { type: Date },
   },
   { timestamps: true },
