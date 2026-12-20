@@ -9,3 +9,8 @@ output "state_bucket" {
   description = "The name of the bucket for Terraform's state."
   value       = aws_s3_bucket.state.bucket
 }
+
+output "api_url" {
+  description = "The function's own address. It answers 403 to everyone except CloudFront."
+  value       = aws_lambda_function_url.api.function_url
+}
