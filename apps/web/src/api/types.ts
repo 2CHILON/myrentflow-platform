@@ -33,6 +33,7 @@ export interface MyHome {
     name: string | null;
     location: { address?: string; city: string } | null;
     noticeDays: number | null;
+    rentDueDay: number | null;
   };
   unit: { doorNumber: string | null };
 }
@@ -221,12 +222,26 @@ export interface OccupancyReport {
   growth: { month: string; movedIn: number; movedOut: number; tenants: number }[];
 }
 
-export interface Notification {
+/** Only its owner ever gets it. `day` is "2027-01-31", `remindAt` a moment. */
+export interface CalendarNote {
   id: string;
-  organizationId: string;
   title: string;
   body: string;
-  link: { type: 'payment' | 'payment_account' | 'repair' | 'move_out'; id: string };
+  day: string;
+  remindAt: string | null;
+  reminded: boolean;
+}
+
+export interface Notification {
+  id: string;
+  /** Null for the person's own reminders. */
+  organizationId: string | null;
+  title: string;
+  body: string;
+  link: {
+    type: 'payment' | 'payment_account' | 'repair' | 'move_out' | 'calendar_note';
+    id: string;
+  };
   createdAt: string;
   read: boolean;
 }
@@ -238,7 +253,7 @@ export interface NotificationPage {
 }
 
 export type EmailSettings = Record<
-  'rent_paid' | 'payments_to_confirm' | 'repairs' | 'move_outs',
+  'rent_paid' | 'payments_to_confirm' | 'repairs' | 'move_outs' | 'calendar',
   boolean
 >;
 
