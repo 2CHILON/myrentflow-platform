@@ -1,6 +1,6 @@
 import type { Express } from 'express';
 import request from 'supertest';
-import { REFRESH_COOKIE } from '../../src/modules/auth/auth.routes.js';
+import { REFRESH_COOKIE } from '../../src/modules/auth/session-cookie.js';
 import type { useTestMailer } from './mailer.js';
 
 type Mail = ReturnType<typeof useTestMailer>;

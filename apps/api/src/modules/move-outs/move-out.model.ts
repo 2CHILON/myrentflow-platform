@@ -45,6 +45,7 @@ const moveOutSchema = new Schema(
     /** What the property asked for when notice was given. */
     noticeDays: { type: Number, required: true },
     reason: { type: String, maxlength: 500 },
+    requestedBy: { type: Types.ObjectId, ref: 'User' },
     requestedByName: { type: String, required: true },
     approvedByName: { type: String },
     cancelReason: { type: String, maxlength: 200 },

@@ -32,10 +32,10 @@ erDiagram
 
 | Collection | Key fields | Notes |
 | --- | --- | --- |
-| `users` | `email` (unique), `passwordHash`, `name`, `phone`, `emailVerified`, `mfaEnabled`, `mutedEmails[]`, `status` (`active` / `deleted`) | One per person, independent of organizations; kept when they move out (see [account lifecycle](multi-tenancy.md#account-lifecycle-moving-out-and-moving-on)). |
+| `users` | `email` (unique), `passwordHash`, `name`, `phone`, `emailVerified`, `mfaEnabled`, `mutedEmails[]`, `status` (`active` / `deleted`) | One per person, independent of organizations; kept when they move out (see [account lifecycle](multi-tenancy.md#account-lifecycle-moving-out-and-moving-on)). `deleted` keeps an empty record without personal details, because bills and receipts point to it. |
 | `organizations` | `name`, `country`, `currency`, `lastReceiptNumber`, `staffVersion` | A management company or independent landlord. |
 | `memberships` | `userId`, `organizationId`, `role`, `propertyIds[]`, `tenancyId`, `status` (`active` / `ended`), `endedAt`, `endedBy` | Links a user to an organization with a role and scope. `role` is one of `tenant`, `former_tenant`, `caretaker`, `landlord`, `property_manager`. |
-| `auth_codes` | `userId`, `purpose` (`verify_email` / `mfa` / `reset_password`), `codeHash`, `expiresAt` | TTL index deletes codes after expiry. |
+| `auth_codes` | `userId`, `purpose` (`verify_email` / `mfa` / `reset_password` / `change_email` / `delete_account`), `codeHash`, `expiresAt` | TTL index deletes codes after expiry. |
 | `refresh_tokens` | `userId`, `tokenHash`, `familyId`, `expiresAt`, `revokedAt` | Supports rotation and reuse detection. |
 
 ### Property and occupancy
@@ -62,7 +62,7 @@ erDiagram
 | --- | --- | --- |
 | `repair_requests` | scope fields, `title`, `description`, `images[]`, `status` (`open` / `approved` / `in_progress` / `closed`), `reportedBy`, `estimatedCost`, `approvedCost`, `approvedBy`, `cost`, `resolution`, `closedAt`, `deletedAt` | `unitId` and `tenancyId` are `null` for a shared area, `tenancyId` also for an empty unit. Soft-deleted (`deletedAt`) so costs stay in reports. |
 | `repair_comments` | `organizationId`, `propertyId`, `tenancyId`, `repairId`, `authorUserId`, `authorName`, `body` | Separate collection so threads can grow without limit. |
-| `move_out_requests` | scope fields, `status` (`requested` / `scheduled` / `settling` / `completed` / `cancelled`), `moveOutDate`, `noticeDays`, `reason`, `refundTo { method, phone, bankName, accountName, accountNumber }`, `depositHeld`, `depositAssumed`, `deductions[] { reason, amount, addedByName }`, `settlement { lines[], credit, billsPaid, deductions, refund, stillOwed }`, `refund { method, code, paidOn }`, `completedBy`, `completedAt` | One in progress per tenancy. `settlement` is the breakdown as it was when the refund was recorded. A transaction code pays only one refund per organization. |
+| `move_out_requests` | scope fields, `status` (`requested` / `scheduled` / `settling` / `completed` / `cancelled`), `moveOutDate`, `noticeDays`, `reason`, `requestedBy`, `requestedByName`, `refundTo { method, phone, bankName, accountName, accountNumber }`, `depositHeld`, `depositAssumed`, `deductions[] { reason, amount, addedByName }`, `settlement { lines[], credit, billsPaid, deductions, refund, stillOwed }`, `refund { method, code, paidOn }`, `completedBy`, `completedAt` | One in progress per tenancy. `settlement` is the breakdown as it was when the refund was recorded. A transaction code pays only one refund per organization. |
 | `notifications` | `userId`, `organizationId`, `title`, `body`, `link { type, id }`, `createdAt`, `readAt` | Fan-out: one document per recipient, so everyone has their own unread marks. `organizationId` is `null` for calendar reminders. |
 | `calendar_notes` | `userId`, `title`, `body`, `day` ("2027-01-31"), `remindAt`, `remindedAt` | Private: filtered by `userId` only, so it has no scope fields. |
 | `audit_logs` | `organizationId`, `actorUserId`, `action`, `target`, `before`, `after`, `at` | Append-only. |

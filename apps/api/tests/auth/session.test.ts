@@ -2,7 +2,7 @@ import { SignJWT } from 'jose';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { REFRESH_COOKIE } from '../../src/modules/auth/auth.routes.js';
+import { REFRESH_COOKIE } from '../../src/modules/auth/session-cookie.js';
 import { UserModel } from '../../src/modules/users/user.model.js';
 import { createVerifiedUser, loginWithMfa, refreshCookieFrom } from '../helpers/auth.js';
 import { useTestDatabase } from '../helpers/db.js';

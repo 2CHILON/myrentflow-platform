@@ -1,6 +1,12 @@
 import { model, Schema, Types } from 'mongoose';
 
-export const CODE_PURPOSES = ['verify_email', 'mfa', 'reset_password'] as const;
+export const CODE_PURPOSES = [
+  'verify_email',
+  'mfa',
+  'reset_password',
+  'change_email',
+  'delete_account',
+] as const;
 export type CodePurpose = (typeof CODE_PURPOSES)[number];
 
 /**

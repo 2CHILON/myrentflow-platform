@@ -100,4 +100,4 @@ stateDiagram-v2
 
 **Moving to a new home** (with the same or another organization): the new landlord or property manager invites the person by email. If the email already has an account, a new membership is added to the **same user**. The new organization's scope covers only the new tenancy, so it can never see the old one, and the old organization never sees the new one.
 
-**Deleting an account** only happens when the person asks. Their profile, calendar notes and login are removed; financial records the organization must keep by law (payments, receipts) stay with the tenant's name anonymised.
+**Deleting an account** only happens when the person asks, and not while they live somewhere, wait for a deposit or are an organization's only property manager. Their profile, calendar notes, notifications and login are removed. The records an organization needs (bills, payments, receipts, repairs) stay, with "Deleted user" as the tenant. What someone did as staff keeps their name, so a receipt always says who recorded it. See [own account](../api/account.md).
