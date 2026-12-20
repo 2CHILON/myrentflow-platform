@@ -27,3 +27,4 @@ An ADR is a short note that records one significant decision: the context, the o
 | [0005](architecture/adr/0005-session-tokens.md) | Short-lived access tokens with rotating refresh tokens | Accepted |
 | [0006](architecture/adr/0006-encrypted-payment-keys.md) | Encrypt landlords' payment keys with a key outside the database | Accepted |
 | [0007](architecture/adr/0007-web-app-libraries.md) | Web app libraries (React Router, TanStack Query) | Accepted |
+| [0008](architecture/adr/0008-send-email-through-gmail.md) | Send email through Gmail until there is a domain | Accepted |
