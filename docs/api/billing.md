@@ -58,4 +58,4 @@ Rent, deposit and service charge are copied from the tenancy's agreed terms when
 
 ## The billing schedule
 
-The API looks for missing bills at startup and every 6 hours. If it was off on the 1st, it catches up when it starts again. Running twice is harmless: a unique index allows one bill per tenancy, type and month.
+The API looks for missing bills every 6 hours, and a server also when it starts ([on Lambda](../deployment/lambda.md), the AWS scheduler asks for it). If it was off on the 1st, it catches up at the next check. Running twice is harmless: a unique index allows one bill per tenancy, type and month.
