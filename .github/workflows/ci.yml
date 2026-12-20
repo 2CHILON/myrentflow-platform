@@ -41,3 +41,20 @@ jobs:
       - run: npm run build
       # Packs the API for AWS Lambda and runs the result here, on Linux like Lambda.
       - run: npm run lambda:try
+
+  # Checks the AWS description in infra/. It has no AWS login, so it can change nothing there.
+  infra:
+    name: Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test
