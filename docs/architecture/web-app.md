@@ -39,6 +39,8 @@ Someone without a membership sees their open invitations, or can create an organ
 | Repairs | report, follow and discuss repairs |
 | Moving out | give notice, choose where the refund goes, follow the deposit breakdown |
 
+Everyone except former tenants also has a private [calendar](../api/calendar.md): a month with notes and reminders. `lib/calendar.ts` fills in a tenant's rent due days and moving-out day from their bills and tenancy, so they are never stored twice and cannot get out of date. On phones, tenants open it from their home page and staff from "More".
+
 A former tenant sees the same pages read-only. The only thing they can still change is where the refund goes. Pages ask `hasPermission` from `packages/shared`, the same table the API uses, so the two cannot disagree.
 
 ## The pages of caretakers and landlords
