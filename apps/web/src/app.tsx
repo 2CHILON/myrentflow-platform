@@ -1,13 +1,16 @@
 import { hasPermission } from '@myrentflow/shared';
-import { Navigate, Route, Routes } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, Navigate, Route, Routes } from 'react-router';
 import { ErrorMessage, Loading } from './components/feedback';
 import { AppLayout } from './layout/app-layout';
+import { Logo } from './layout/logo';
 import { isTenant } from './lib/format';
 import { ForgotPasswordPage } from './pages/auth/password-page';
 import { LoginPage } from './pages/auth/login-page';
 import { SignupPage, VerifyEmailPage } from './pages/auth/signup-page';
 import { CalendarPage } from './pages/calendar-page';
 import { ChooseWorkspacePage } from './pages/choose-workspace-page';
+import { DeleteAccountPage } from './pages/delete-account-page';
 import { HomePage } from './pages/home-page';
 import { BillsPage } from './pages/tenant/bills-page';
 import { MovingOutPage } from './pages/tenant/moving-out-page';
@@ -35,7 +38,7 @@ import { useSession } from './session/session';
 import { useWorkspace, WorkspaceProvider } from './session/workspace';
 
 export function App() {
-  const { status, retry } = useSession();
+  const { status, message, retry } = useSession();
   if (status === 'checking') return <Loading />;
   if (status === 'offline') {
     return (
@@ -51,7 +54,7 @@ export function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace state={{ message }} />} />
       </Routes>
     );
   }
@@ -64,7 +67,19 @@ export function App() {
 
 function SignedIn() {
   const { current } = useWorkspace();
-  if (!current) return <ChooseWorkspacePage />;
+  if (!current) {
+    // Their own account is theirs, also without a home or a team.
+    return (
+      <Routes>
+        <Route path="/settings" element={<OutsideWorkspace page={<SettingsPage />} />} />
+        <Route
+          path="/settings/delete-account"
+          element={<OutsideWorkspace page={<DeleteAccountPage />} />}
+        />
+        <Route path="*" element={<ChooseWorkspacePage />} />
+      </Routes>
+    );
+  }
   return (
     <Routes>
       <Route element={<AppLayout />}>
@@ -123,8 +138,23 @@ function SignedIn() {
         )}
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/delete-account" element={<DeleteAccountPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+  );
+}
+
+function OutsideWorkspace({ page }: { page: ReactNode }) {
+  return (
+    <main className="mx-auto max-w-md space-y-5 p-4 py-8">
+      <Logo />
+      {page}
+      <div>
+        <Link to="/" className="text-brand underline underline-offset-4">
+          Back to the start
+        </Link>
+      </div>
+    </main>
   );
 }
