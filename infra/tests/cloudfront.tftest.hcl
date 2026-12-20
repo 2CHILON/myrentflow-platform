@@ -5,6 +5,10 @@ mock_provider "aws" {
 }
 mock_provider "archive" {}
 
+variables {
+  alarm_email = "alarms@example.com"
+}
+
 run "the_public_address_is_safe" {
   assert {
     condition     = aws_cloudfront_distribution.app.default_cache_behavior[0].viewer_protocol_policy == "redirect-to-https"
