@@ -9,6 +9,9 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 | `backend.tf` | where the state is kept |
 | `state.tf` | the private bucket for the state |
 | `web-files.tf` | the private bucket for the built web app |
+| `lambda.tf` | the two functions, their logs and the web address |
+| `permissions.tf` | what the functions may do on AWS |
+| `settings.tf` | the secrets in Parameter Store |
 | `outputs.tf` | what Terraform shows at the end |
 | `tests/` | rules that must never break, checked without AWS |
 | `.terraform.lock.hcl` | the exact plugin version, the same for everyone |
@@ -19,6 +22,7 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 2. Sign in as an IAM user, not as root. Do not create access keys.
 
 ```bash
+npm run build:lambda              # the code that Terraform uploads
 aws login --profile myrentflow
 cd infra
 terraform init
