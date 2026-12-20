@@ -12,6 +12,8 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 | `lambda.tf` | the two functions, their logs and the web address |
 | `cloudfront.tf` | the public https address for the web app and the API |
 | `viewer-request.js` | a small function that runs inside CloudFront |
+| `scheduler.tf` | when the jobs run |
+| `alarms.tf` | the emails when something fails |
 | `permissions.tf` | what the functions may do on AWS |
 | `settings.tf` | the secrets in Parameter Store |
 | `outputs.tf` | what Terraform shows at the end |
@@ -29,6 +31,8 @@ aws login --profile myrentflow
 cd infra
 terraform init
 ```
+
+3. Copy `terraform.tfvars.example` to `terraform.tfvars` and write in who gets the [alarms](alarms.md). Git ignores the copy.
 
 ## Every change
 
