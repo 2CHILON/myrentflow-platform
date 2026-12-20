@@ -1,5 +1,4 @@
-import { Router, type CookieOptions, type Request, type Response } from 'express';
-import { env } from '../../config/env.js';
+import { Router } from 'express';
 import { authLimiter, codeLimiter } from '../../middleware/rate-limit.js';
 import { validateBody } from '../../middleware/validate.js';
 import * as auth from './auth.service.js';
@@ -12,7 +11,8 @@ import {
   verifyEmailSchema,
 } from './auth.schemas.js';
 import { login, verifyMfa } from './login.service.js';
-import { endSession, rotateSession, type ClientInfo, type Session } from './session.service.js';
+import { clearSessionCookie, clientInfo, REFRESH_COOKIE, sendSession } from './session-cookie.js';
+import { endSession, rotateSession } from './session.service.js';
 
 /**
  * Account endpoints. Routes stay thin: validate input, call the service, reply.
@@ -62,38 +62,6 @@ authRouter.post(
 // Login and sessions
 // ---------------------------------------------------------------------------
 
-export const REFRESH_COOKIE = 'mrf_refresh';
-
-/**
- * The refresh token lives in a cookie that page JavaScript cannot read (httpOnly),
- * that only travels over HTTPS in production (secure), that the browser never
- * attaches to requests started by other sites (sameSite strict, which blocks
- * CSRF), and that is only sent to /auth routes (path).
- */
-const refreshCookie: CookieOptions = {
-  httpOnly: true,
-  secure: env.NODE_ENV === 'production',
-  sameSite: 'strict',
-  path: '/auth',
-};
-
-const clientInfo = (req: Request): ClientInfo => ({
-  userAgent: req.get('user-agent'),
-  ip: req.ip,
-});
-
-function sendSession(res: Response, session: Session) {
-  res.cookie(REFRESH_COOKIE, session.refreshToken, {
-    ...refreshCookie,
-    maxAge: env.REFRESH_TOKEN_TTL_DAYS * 86_400_000,
-  });
-  res.json({
-    accessToken: session.accessToken,
-    tokenType: 'Bearer',
-    expiresIn: env.ACCESS_TOKEN_TTL_MINUTES * 60,
-  });
-}
-
 authRouter.post('/login', authLimiter, validateBody(loginSchema), async (req, res) => {
   const result = await login(req.body, clientInfo(req));
   if (result.mfaRequired) {
@@ -116,7 +84,7 @@ authRouter.post('/refresh', async (req, res) => {
   try {
     sendSession(res, await rotateSession(token, clientInfo(req)));
   } catch (error) {
-    res.clearCookie(REFRESH_COOKIE, refreshCookie);
+    clearSessionCookie(res);
     throw error;
   }
 });
@@ -124,6 +92,6 @@ authRouter.post('/refresh', async (req, res) => {
 authRouter.post('/logout', async (req, res) => {
   const token: unknown = req.cookies?.[REFRESH_COOKIE];
   if (typeof token === 'string' && token.length > 0) await endSession(token);
-  res.clearCookie(REFRESH_COOKIE, refreshCookie);
+  clearSessionCookie(res);
   res.status(204).end();
 });
