@@ -1,6 +1,9 @@
 # The state can contain secrets and cannot be made again, so these must stay true.
 
-mock_provider "aws" {}
+mock_provider "aws" {
+  source = "./tests/mocks"
+}
+mock_provider "archive" {}
 
 run "the_state_is_private_and_keeps_old_versions" {
   assert {

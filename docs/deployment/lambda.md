@@ -1,6 +1,6 @@
 # The API on AWS Lambda
 
-Why Lambda: [ADR-0009](../architecture/adr/0009-run-the-api-on-lambda.md). Creating the AWS services is described step by step when we reach that part.
+Why Lambda: [ADR-0009](../architecture/adr/0009-run-the-api-on-lambda.md). How the AWS services are created: [Terraform](terraform.md).
 
 ```mermaid
 flowchart LR
@@ -39,23 +39,45 @@ Every job can run twice, or at the same time as another copy, without doing anyt
 
 ## Settings
 
-Set on the functions themselves: `NODE_ENV=production`, `SETTINGS_PATH=/myrentflow/production`, `API_BASE_PATH=/api`.
+[`infra/lambda.tf`](../../infra/lambda.tf) sets `NODE_ENV`, `SETTINGS_PATH` and `API_BASE_PATH` on the functions themselves. Secrets never go there, because everyone who can open the Lambda console can read them.
 
-Kept in Parameter Store under `/myrentflow/production/`, secrets as `SecureString`:
+Secrets are encrypted (`SecureString`) in Parameter Store under `/myrentflow/production/`:
 
-| Name | Value |
+| Name | Who fills it in |
 | --- | --- |
-| `MONGODB_URI` | the Atlas address |
-| `JWT_ACCESS_SECRET` | a new one, not the one from a developer's computer |
-| `PAYMENT_KEYS_SECRET` | a new one, with a safe copy outside AWS |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | the account that sends emails |
-| `ORIGIN_SECRET` | at least 32 random characters, the same as in CloudFront |
-| `CORS_ORIGINS` | the CloudFront address |
-| `MPESA_CALLBACK_BASE_URL` | the CloudFront address followed by `/api` |
+| `MONGODB_URI` | by hand: the address of a database user that can only use the production database |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | by hand: the account that sends emails |
+| `JWT_ACCESS_SECRET` | Terraform, random, not kept in the state |
+| `PAYMENT_KEYS_SECRET` | Terraform, random, not kept in the state. **Keep a copy in a password manager:** if it is lost, every landlord must enter their M-Pesa keys again |
+| `ORIGIN_SECRET` | Terraform, random. CloudFront needs the same value, so this one is in the state |
+
+`CORS_ORIGINS` and `MPESA_CALLBACK_BASE_URL` follow when CloudFront has an address.
 
 Changed settings are read at the next cold start.
 
 CloudFront must send `x-origin-secret`, and pass on `CloudFront-Viewer-Address`. Without the second one, all visitors share one login limit.
+
+## Put a new version online
+
+From the repository root:
+
+```bash
+npm run build:lambda
+cd infra
+terraform apply
+```
+
+Terraform uploads the code only when it changed. Then create the missing indexes:
+
+```bash
+aws lambda invoke --profile myrentflow --function-name myrentflow-jobs --cli-binary-format raw-in-base64-out --payload file://prepare-database.json answer.json
+```
+
+The answer is in `answer.json`. If something fails, the reason is in CloudWatch, in the log groups `/aws/lambda/myrentflow-api` and `/aws/lambda/myrentflow-jobs`. Logs are deleted after 30 days.
+
+## Who can reach the database
+
+Lambda calls from addresses that change, so Atlas has to accept every address (`0.0.0.0/0`). What protects the database is the login and the encrypted connection: a long random password, for a user that can only read and write the production database.
 
 ## Try it without AWS
 

@@ -1,7 +1,10 @@
 # terraform test: checks the rules we never want to break. AWS is only pretended,
 # so this needs no login and creates nothing.
 
-mock_provider "aws" {}
+mock_provider "aws" {
+  source = "./tests/mocks"
+}
+mock_provider "archive" {}
 
 run "the_web_bucket_is_private" {
   assert {
