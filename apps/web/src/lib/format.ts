@@ -62,6 +62,13 @@ export const lastMonths = (count: number) => {
   );
 };
 
+/** The first and last day of a month: "2027-02-01" and "2027-02-28". */
+export const daysOf = (month: string): [from: string, to: string] => {
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(year, number, 0)); // day 0 is the last day of the month before
+  return [`${month}-01`, last.toISOString().slice(0, 10)];
+};
+
 /** Today, or so many days later, as the API and date fields write it: "2027-01-31". */
 export const today = (daysLater = 0) =>
   new Date(Date.now() + daysLater * 86_400_000).toISOString().slice(0, 10);
