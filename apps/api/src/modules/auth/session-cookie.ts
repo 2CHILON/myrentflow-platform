@@ -14,7 +14,7 @@ const refreshCookie: CookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
   sameSite: 'strict',
-  path: '/auth',
+  path: `${env.API_BASE_PATH}/auth`,
 };
 
 export const clientInfo = (req: Request): ClientInfo => ({
