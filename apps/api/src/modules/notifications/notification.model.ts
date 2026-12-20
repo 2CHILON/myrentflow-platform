@@ -1,7 +1,13 @@
 import { model, Schema, Types, type HydratedDocument, type InferSchemaType } from 'mongoose';
 
 /** What a notification is about, so the app can open the right page. */
-export const LINK_TYPES = ['payment', 'payment_account', 'repair', 'move_out'] as const;
+export const LINK_TYPES = [
+  'payment',
+  'payment_account',
+  'repair',
+  'move_out',
+  'calendar_note',
+] as const;
 
 /**
  * One document per person ("fan-out"): everyone has their own list and their
@@ -9,7 +15,8 @@ export const LINK_TYPES = ['payment', 'payment_account', 'repair', 'move_out'] a
  */
 const notificationSchema = new Schema({
   userId: { type: Types.ObjectId, ref: 'User', required: true },
-  organizationId: { type: Types.ObjectId, ref: 'Organization', required: true },
+  /** Empty for something of the person's own, such as a calendar reminder. */
+  organizationId: { type: Types.ObjectId, ref: 'Organization', default: null },
   title: { type: String, required: true },
   body: { type: String, required: true },
   link: {
@@ -37,7 +44,7 @@ export const NotificationModel = model('Notification', notificationSchema);
 export function toNotificationView(notification: NotificationDocument) {
   return {
     id: notification.id as string,
-    organizationId: notification.organizationId.toString(),
+    organizationId: notification.organizationId?.toString() ?? null,
     title: notification.title,
     body: notification.body,
     link: { type: notification.link.type, id: notification.link.id.toString() },

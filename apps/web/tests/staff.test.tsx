@@ -406,6 +406,13 @@ describe('reports', () => {
       menuFor(role).map(({ label }) => label);
     expect(labels('landlord')).toContain('Reports');
     expect(labels('caretaker')).not.toContain('Reports');
-    expect(labels('tenant')).toEqual(['Home', 'Bills', 'Meters', 'Repairs', 'Notifications']);
+    expect(labels('tenant')).toEqual([
+      'Home',
+      'Bills',
+      'Meters',
+      'Repairs',
+      'Calendar',
+      'Notifications',
+    ]);
   });
 });

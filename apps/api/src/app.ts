@@ -8,6 +8,7 @@ import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { balanceRouter, myBillsRouter } from './modules/billing/billing.routes.js';
+import { calendarRouter } from './modules/calendar/calendar.routes.js';
 import { invitationRouter, myInvitationRouter } from './modules/invitations/invitation.routes.js';
 import { meterRouter, myMetersRouter } from './modules/meters/meter.routes.js';
 import { staffRouter } from './modules/memberships/staff.routes.js';
@@ -56,6 +57,7 @@ export function createApp() {
   app.use('/me/bills', myBillsRouter);
   app.use('/me/meters', myMetersRouter);
   app.use('/me/notifications', notificationRouter);
+  app.use('/me/calendar', calendarRouter);
   app.use('/me', meRouter);
   app.use('/organizations', organizationRouter);
   app.use('/properties', propertyRouter);

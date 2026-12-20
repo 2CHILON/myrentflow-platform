@@ -176,7 +176,13 @@ describe('rent paid', () => {
 
 describe('email settings', () => {
   it('are all on at first, and change one at a time', async () => {
-    const all = { rent_paid: true, payments_to_confirm: true, repairs: true, move_outs: true };
+    const all = {
+      rent_paid: true,
+      payments_to_confirm: true,
+      repairs: true,
+      move_outs: true,
+      calendar: true,
+    };
     const url = '/me/notifications/settings';
     expect((await call(home.landlord, 'get', url)).body.emails).toEqual(all);
 
@@ -197,7 +203,13 @@ describe('email settings', () => {
 
   it('cannot stop receipts or security messages', async () => {
     expect((await mute(home.tenant, { receipts: false })).status).toBe(400);
-    const off = { rent_paid: false, payments_to_confirm: false, repairs: false, move_outs: false };
+    const off = {
+      rent_paid: false,
+      payments_to_confirm: false,
+      repairs: false,
+      move_outs: false,
+      calendar: false,
+    };
     await mute(home.tenant, off).expect(200);
     await mute(home.landlord, off).expect(200);
 

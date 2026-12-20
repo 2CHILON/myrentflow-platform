@@ -64,6 +64,7 @@ export async function getMyHome(scope: Scope) {
       name: property?.name ?? null,
       location: property?.location ?? null,
       noticeDays: property?.noticeDays ?? null,
+      rentDueDay: property?.rentDueDay ?? null,
     },
     unit: { doorNumber: unit?.doorNumber ?? null, floor: unit?.floor ?? null },
     images:

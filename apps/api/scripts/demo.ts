@@ -38,6 +38,7 @@ const { hashPassword } = await import('../src/lib/password.js');
 const { setMailer } = await import('../src/lib/mailer.js');
 const { signAccessToken } = await import('../src/modules/auth/tokens.js');
 const { MembershipModel } = await import('../src/modules/memberships/membership.model.js');
+const { startCalendarSchedule } = await import('../src/modules/calendar/calendar.schedule.js');
 const { runMoveOuts } = await import('../src/modules/move-outs/move-out.service.js');
 const { setMpesaGateway } = await import('../src/modules/payments/mpesa-account.js');
 const { handleCallback } = await import('../src/modules/payments/payment.service.js');
@@ -258,6 +259,16 @@ const { repair: gate } = await liam.call('POST', '/repairs', {
   description: 'The gate does not close.',
 });
 await liam.call('POST', `/repairs/${gate.id}/close`, { cost: 1_500, resolution: 'New lock' });
+
+// Tom's private notes; the first one reminds him about a minute after the start.
+await tom.call('POST', '/me/calendar', {
+  title: 'Call the plumber',
+  body: 'Ask when the kitchen tap will be repaired.',
+  day: day(0),
+  remindAt: new Date(Date.now() + 30_000).toISOString(),
+});
+await tom.call('POST', '/me/calendar', { title: 'Buy a new doormat', day: day(3) });
+startCalendarSchedule();
 
 setMailer({
   send: ({ to, subject, text }) => {

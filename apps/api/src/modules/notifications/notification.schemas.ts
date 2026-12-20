@@ -18,6 +18,7 @@ export const emailSettingsSchema = z
     payments_to_confirm: z.boolean(),
     repairs: z.boolean(),
     move_outs: z.boolean(),
+    calendar: z.boolean(),
   })
   .partial();
 export type EmailSettings = z.infer<typeof emailSettingsSchema>;

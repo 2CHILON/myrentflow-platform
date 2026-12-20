@@ -9,6 +9,7 @@ import { useWorkspace } from '../session/workspace';
 
 const topics: { key: keyof EmailSettings; label: string; staffOnly?: boolean }[] = [
   { key: 'repairs', label: 'Repairs' },
+  { key: 'calendar', label: 'Calendar reminders' },
   { key: 'rent_paid', label: 'Rent received', staffOnly: true },
   { key: 'payments_to_confirm', label: 'Payments to confirm', staffOnly: true },
   { key: 'move_outs', label: 'Tenants moving out', staffOnly: true },

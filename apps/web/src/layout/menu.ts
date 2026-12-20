@@ -2,6 +2,7 @@ import { hasPermission, type Permission, type Role } from '@myrentflow/shared';
 import {
   Bell,
   Building2,
+  CalendarDays,
   ChartColumn,
   DoorOpen,
   Gauge,
@@ -80,6 +81,14 @@ const items: MenuItem[] = [
     label: 'Payment accounts',
     icon: Wallet,
     permission: 'payment_account:manage',
+    inMore: true,
+  },
+  // Tenants have no "More" page: on phones, a button on their home page opens it.
+  {
+    to: '/calendar',
+    label: 'Calendar',
+    icon: CalendarDays,
+    permission: 'calendar:manage',
     inMore: true,
   },
   { to: '/notifications', label: 'Notifications', icon: Bell },

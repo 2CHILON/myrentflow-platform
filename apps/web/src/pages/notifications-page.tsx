@@ -33,13 +33,17 @@ const pages = {
     hasPermission(role, 'payment_account:manage') ? '/payment-accounts' : null,
   repair: (id: string) => `/repairs/${id}`,
   move_out: (id: string, role: Role) => (isTenant(role) ? '/moving-out' : `/move-outs/${id}`),
+  calendar_note: (id: string, role: Role) =>
+    hasPermission(role, 'calendar:manage') ? `/calendar/${id}` : null,
 };
 
-/** Where to read more, if it is about the organization that is open now. */
+/** Where to read more: about the organization that is open now, or the person's own. */
 function useLinkOf() {
   const { current } = useWorkspace();
   return ({ organizationId, link }: Notification) =>
-    current?.organization.id === organizationId ? pages[link.type](link.id, current.role) : null;
+    current && (organizationId === null || organizationId === current.organization.id)
+      ? pages[link.type](link.id, current.role)
+      : null;
 }
 
 export function NotificationsPage() {
@@ -79,7 +83,9 @@ export function NotificationsPage() {
       {markRead.isError && <ErrorMessage error={markRead.error} />}
       {notifications.length === 0 && (
         <Card>
-          <p className="text-muted">Nothing yet. Payments, repairs and move-outs appear here.</p>
+          <p className="text-muted">
+            Nothing yet. Payments, repairs, move-outs and reminders appear here.
+          </p>
         </Card>
       )}
       <ul className="space-y-3">

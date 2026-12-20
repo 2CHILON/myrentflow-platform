@@ -63,8 +63,8 @@ erDiagram
 | `repair_requests` | scope fields, `title`, `description`, `images[]`, `status` (`open` / `approved` / `in_progress` / `closed`), `reportedBy`, `estimatedCost`, `approvedCost`, `approvedBy`, `cost`, `resolution`, `closedAt`, `deletedAt` | `unitId` and `tenancyId` are `null` for a shared area, `tenancyId` also for an empty unit. Soft-deleted (`deletedAt`) so costs stay in reports. |
 | `repair_comments` | `organizationId`, `propertyId`, `tenancyId`, `repairId`, `authorUserId`, `authorName`, `body` | Separate collection so threads can grow without limit. |
 | `move_out_requests` | scope fields, `status` (`requested` / `scheduled` / `settling` / `completed` / `cancelled`), `moveOutDate`, `noticeDays`, `reason`, `refundTo { method, phone, bankName, accountName, accountNumber }`, `depositHeld`, `depositAssumed`, `deductions[] { reason, amount, addedByName }`, `settlement { lines[], credit, billsPaid, deductions, refund, stillOwed }`, `refund { method, code, paidOn }`, `completedBy`, `completedAt` | One in progress per tenancy. `settlement` is the breakdown as it was when the refund was recorded. A transaction code pays only one refund per organization. |
-| `notifications` | `userId`, `organizationId`, `title`, `body`, `link { type, id }`, `createdAt`, `readAt` | Fan-out: one document per recipient, so everyone has their own unread marks. |
-| `calendar_notes` | `userId`, `title`, `body`, `remindAt` | Private: filtered by `userId` only. |
+| `notifications` | `userId`, `organizationId`, `title`, `body`, `link { type, id }`, `createdAt`, `readAt` | Fan-out: one document per recipient, so everyone has their own unread marks. `organizationId` is `null` for calendar reminders. |
+| `calendar_notes` | `userId`, `title`, `body`, `day` ("2027-01-31"), `remindAt`, `remindedAt` | Private: filtered by `userId` only, so it has no scope fields. |
 | `audit_logs` | `organizationId`, `actorUserId`, `action`, `target`, `before`, `after`, `at` | Append-only. |
 
 "Scope fields" means `organizationId`, `propertyId`, `unitId` and `tenancyId`.
