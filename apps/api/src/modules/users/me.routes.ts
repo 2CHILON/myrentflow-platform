@@ -42,7 +42,7 @@ meRouter.get('/', async (req, res) => {
 
 /**
  * A field left out stays as it is; an empty phone removes the number. The email
- * is not here: it is the login, so a new one must be confirmed first.
+ * is not here: it is the login, so a new one is confirmed first (/me/account/email).
  */
 const profileSchema = z.strictObject({
   name: z.string().trim().min(1, 'Name is required').max(120).optional(),
