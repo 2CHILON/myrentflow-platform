@@ -6,6 +6,10 @@ mock_provider "aws" {
 }
 mock_provider "archive" {}
 
+variables {
+  alarm_email = "alarms@example.com"
+}
+
 run "the_web_bucket_is_private" {
   assert {
     condition = alltrue([

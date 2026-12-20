@@ -5,6 +5,10 @@ mock_provider "aws" {
 }
 mock_provider "archive" {}
 
+variables {
+  alarm_email = "alarms@example.com"
+}
+
 run "the_functions_run_safely" {
   assert {
     condition     = alltrue([for f in aws_lambda_function.this : f.environment[0].variables.NODE_ENV == "production"])

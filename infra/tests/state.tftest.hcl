@@ -5,6 +5,10 @@ mock_provider "aws" {
 }
 mock_provider "archive" {}
 
+variables {
+  alarm_email = "alarms@example.com"
+}
+
 run "the_state_is_private_and_keeps_old_versions" {
   assert {
     condition = alltrue([
