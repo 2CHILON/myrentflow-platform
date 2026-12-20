@@ -1,3 +1,4 @@
+import { hasPermission, type Role } from '@myrentflow/shared';
 import {
   useInfiniteQuery,
   useMutation,
@@ -28,18 +29,17 @@ const reload = (client: QueryClient) => client.invalidateQueries({ queryKey: ['n
 
 const pages = {
   payment: (id: string) => `/payments/${id}`,
-  payment_account: () => null,
+  payment_account: (_id: string, role: Role) =>
+    hasPermission(role, 'payment_account:manage') ? '/payment-accounts' : null,
   repair: (id: string) => `/repairs/${id}`,
-  move_out: (id: string, forTenant: boolean) => (forTenant ? '/moving-out' : `/move-outs/${id}`),
+  move_out: (id: string, role: Role) => (isTenant(role) ? '/moving-out' : `/move-outs/${id}`),
 };
 
 /** Where to read more, if it is about the organization that is open now. */
 function useLinkOf() {
   const { current } = useWorkspace();
   return ({ organizationId, link }: Notification) =>
-    current?.organization.id === organizationId
-      ? pages[link.type](link.id, isTenant(current.role))
-      : null;
+    current?.organization.id === organizationId ? pages[link.type](link.id, current.role) : null;
 }
 
 export function NotificationsPage() {

@@ -9,12 +9,12 @@ import { ButtonLink } from '../../components/button';
 import { Card, Figure, PageTitle } from '../../components/card';
 import { Details } from '../../components/details';
 import { Alert, ErrorMessage, Loading } from '../../components/feedback';
-import { Field, Form } from '../../components/form';
+import { Field, Form, MoneyField } from '../../components/form';
 import { Reveal } from '../../components/reveal';
 import { LinkRow, Rows } from '../../components/rows';
 import { Place, useTenancies } from '../../components/who';
 import { formatDay, formatMoney, today } from '../../lib/format';
-import { useWorkspace, useWorkspaceQuery } from '../../session/workspace';
+import { useReload, useWorkspace, useWorkspaceQuery } from '../../session/workspace';
 import { ReasonField } from './decide-payment';
 
 const livesThere = ({ status }: Tenancy) => status === 'active' || status === 'notice_given';
@@ -131,11 +131,72 @@ export function TenantPage() {
             ['Deposit', formatMoney(terms.depositAmount)],
           ]}
         />
+        {livesThere(tenancy) && current && hasPermission(current.role, 'lease_terms:manage') && (
+          <ChangeTerms tenancy={tenancy} />
+        )}
         {status === 'active' && current && hasPermission(current.role, 'account:close') && (
           <EndTenancy tenancyId={tenancy.id} />
         )}
       </Card>
       <BillList charges={charges} />
+    </>
+  );
+}
+
+/** What this tenant agreed to pay. The rent of the unit is only for whoever comes next. */
+function ChangeTerms({ tenancy }: { tenancy: Tenancy }) {
+  const reload = useReload();
+  const [saved, setSaved] = useState(false);
+  const { id, terms } = tenancy;
+  return (
+    <>
+      <Reveal label="Change what they pay">
+        <p className="text-muted">
+          The new amounts count from the next bill; bills that exist already stay as they are.
+          MyRentFlow does not tell the tenant, so agree on it with them first.
+        </p>
+        <Form
+          submitLabel="Save amounts"
+          onSubmit={async ({ rentAmount, depositAmount, serviceCharge }) => {
+            setSaved(false);
+            await api(`/tenancies/${id}/terms`, {
+              method: 'PATCH',
+              body: {
+                rentAmount: Number(rentAmount),
+                depositAmount: Number(depositAmount),
+                serviceCharge: Number(serviceCharge),
+              },
+            });
+            await reload();
+            setSaved(true);
+          }}
+        >
+          <MoneyField
+            label="Rent per month"
+            name="rentAmount"
+            min={0}
+            defaultValue={terms.rentAmount}
+            required
+          />
+          <MoneyField
+            label="Service charge per month"
+            name="serviceCharge"
+            min={0}
+            defaultValue={terms.serviceCharge}
+            required
+          />
+          <MoneyField
+            label="Deposit"
+            name="depositAmount"
+            min={0}
+            defaultValue={terms.depositAmount}
+            required
+          />
+        </Form>
+      </Reveal>
+      <div aria-live="polite">
+        {saved && <Alert tone="good">Saved. The next bill has the new amounts.</Alert>}
+      </div>
     </>
   );
 }

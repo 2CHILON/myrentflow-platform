@@ -5,6 +5,7 @@ import { Badge } from '../../components/badge';
 import { Card, PageTitle } from '../../components/card';
 import { Alert, ErrorMessage, Loading } from '../../components/feedback';
 import { Form } from '../../components/form';
+import { PropertyChecks, tickedProperties } from '../../components/property-checks';
 import { Reveal } from '../../components/reveal';
 import { Rows } from '../../components/rows';
 import { useProperties } from '../../components/who';
@@ -102,8 +103,8 @@ function ChooseProperties({ member, properties, onSaved }: ChooseProps) {
     <Reveal label="Change properties">
       <Form
         submitLabel="Save properties"
-        onSubmit={async (ticked) => {
-          const propertyIds = Object.keys(ticked); // each box has a property as its name
+        onSubmit={async (values) => {
+          const propertyIds = tickedProperties(values);
           if (propertyIds.length === 0) {
             throw new Error('Choose at least one property, or remove this person.');
           }
@@ -112,20 +113,7 @@ function ChooseProperties({ member, properties, onSaved }: ChooseProps) {
           await reload();
         }}
       >
-        <fieldset>
-          <legend className="mb-1 font-medium">Looks after</legend>
-          {properties.map(({ id, name }) => (
-            <label key={id} className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                name={id}
-                defaultChecked={member.propertyIds.includes(id)}
-                className="size-5 shrink-0 accent-brand"
-              />
-              {name}
-            </label>
-          ))}
-        </fieldset>
+        <PropertyChecks properties={properties} checked={member.propertyIds} />
       </Form>
     </Reveal>
   );

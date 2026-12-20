@@ -4,9 +4,9 @@ import { Select } from './form';
 import { useProperties, useUnits } from './who';
 
 /** Which property a form is about. With only one, it is already chosen. */
-export function usePropertyChoice() {
+export function usePropertyChoice(first: string | null = null) {
   const { data, error } = useProperties();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState(first);
   const properties = data?.properties ?? [];
   const only = properties.length === 1 ? properties[0]!.id : '';
   return { properties, error, propertyId: chosen ?? only, choose: setChosen };

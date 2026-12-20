@@ -1,6 +1,7 @@
 import { hasPermission } from '@myrentflow/shared';
 import type { OccupancyReport, Payment, Repair, StaffMoveOut } from '../../api/types';
 import { Badge } from '../../components/badge';
+import { ButtonLink } from '../../components/button';
 import { Card, Figure } from '../../components/card';
 import { ErrorMessage, Loading } from '../../components/feedback';
 import { LinkRow, Rows } from '../../components/rows';
@@ -25,26 +26,44 @@ export function StaffHome() {
         <Figure label="Tenants" value={totals.tenants} />
       </dl>
       <Card title="Properties">
-        {properties.length === 0 && <p className="text-muted">No properties yet.</p>}
-        <ul className="divide-y divide-line">
+        {properties.length === 0 && <NoProperties />}
+        <Rows>
           {properties.map((property) => (
-            <li key={property.id} className="flex justify-between gap-4 py-3">
-              <span>
-                <span className="font-medium">{property.name}</span>
-                <span className="block text-sm text-muted">{property.location.city}</span>
-              </span>
-              <span className="text-right tabular-nums">
-                {property.occupancyPercent}%
-                <span className="block text-sm text-muted">
-                  {property.filled} of {property.units} filled
-                </span>
-              </span>
-            </li>
+            <LinkRow
+              key={property.id}
+              to={`/properties/${property.id}`}
+              title={property.name}
+              below={property.location.city}
+              beside={
+                <>
+                  {property.occupancyPercent}%
+                  <span className="block text-sm text-muted">
+                    {property.filled} of {property.units} filled
+                  </span>
+                </>
+              }
+            />
           ))}
-        </ul>
+        </Rows>
       </Card>
       <Growth growth={growth} />
     </>
+  );
+}
+
+/** The first thing someone sees after creating an organization. */
+function NoProperties() {
+  const { current } = useWorkspace();
+  if (!current || !hasPermission(current.role, 'property:manage')) {
+    return <p className="text-muted">No properties yet.</p>;
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-muted">
+        Add your first building. After that you can invite the people who live there.
+      </p>
+      <ButtonLink to="/properties/new">Add a property</ButtonLink>
+    </div>
   );
 }
 

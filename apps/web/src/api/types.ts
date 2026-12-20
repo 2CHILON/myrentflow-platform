@@ -63,6 +63,35 @@ export interface Property {
   id: string;
   name: string;
   location: { address?: string; city: string };
+  building: { floors: number; unitsPerFloor: number };
+  /** For every unit without an amount of its own. */
+  defaults: { rentAmount: number; depositAmount: number; serviceCharge: number };
+  utilities: { waterRate: number; electricityRate: number; garbageFee: number };
+  rentDueDay: number;
+  noticeDays: number;
+}
+
+/** An invitation as the sender sees it. */
+export interface SentInvitation {
+  id: string;
+  email: string;
+  role: Role;
+  propertyIds: string[];
+  unitId: string | null;
+  startDate: string | null;
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired';
+  expiresAt: string;
+}
+
+/** Where rent is paid to. The API never sends the keys back. */
+export interface PaymentAccount {
+  id: string;
+  /** Null: for every property without an account of its own. */
+  propertyId: string | null;
+  kind: 'till' | 'paybill';
+  number: string;
+  storeNumber: string | null;
+  mode: 'manual' | 'needs_test' | 'automatic';
 }
 
 /** Someone who works in the organization; `id` is their membership. */
@@ -75,10 +104,22 @@ export interface StaffMember {
   user: { name: string; email: string; phone: string | null } | null;
 }
 
+/** `custom`: the unit has its own amount instead of the property's. */
+interface UnitAmount {
+  amount: number;
+  custom: boolean;
+}
+
 export interface Unit {
   id: string;
+  propertyId: string;
   doorNumber: string;
+  floor: number; // 0 is the ground floor
+  position: number;
   status: 'vacant' | 'occupied' | 'notice_given';
+  rent: UnitAmount;
+  deposit: UnitAmount;
+  serviceCharge: UnitAmount;
 }
 
 export interface Balances {
