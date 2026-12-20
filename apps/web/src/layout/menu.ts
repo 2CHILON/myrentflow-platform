@@ -1,6 +1,7 @@
 import { hasPermission, type Permission, type Role } from '@myrentflow/shared';
 import {
   Bell,
+  Building2,
   ChartColumn,
   DoorOpen,
   Gauge,
@@ -8,7 +9,9 @@ import {
   Menu,
   ReceiptText,
   UserCog,
+  UserPlus,
   Users,
+  Wallet,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -39,6 +42,14 @@ const items: MenuItem[] = [
   { to: '/payments', label: 'Payments', icon: ReceiptText, permission: 'payment:confirm' },
   { to: '/repairs', label: 'Repairs', icon: Wrench, permission: 'repair:read' },
   {
+    to: '/properties',
+    label: 'Properties',
+    icon: Building2,
+    permission: 'property:read',
+    only: 'staff',
+    inMore: true,
+  },
+  {
     to: '/tenants',
     label: 'Tenants',
     icon: Users,
@@ -56,7 +67,21 @@ const items: MenuItem[] = [
     inMore: true,
   },
   { to: '/reports', label: 'Reports', icon: ChartColumn, permission: 'report:rent', inMore: true },
+  {
+    to: '/invitations',
+    label: 'Invitations',
+    icon: UserPlus,
+    permission: 'tenant:invite',
+    inMore: true,
+  },
   { to: '/staff', label: 'Staff', icon: UserCog, permission: 'membership:manage', inMore: true },
+  {
+    to: '/payment-accounts',
+    label: 'Payment accounts',
+    icon: Wallet,
+    permission: 'payment_account:manage',
+    inMore: true,
+  },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/more', label: 'More', icon: Menu, only: 'staff', onlyOnPhones: true },
 ];
