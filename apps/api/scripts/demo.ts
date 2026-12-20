@@ -29,6 +29,7 @@ Object.assign(process.env, {
   MPESA_SANDBOX_CONSUMER_SECRET: 'demo',
   MPESA_SANDBOX_PASSKEY: 'demo',
   MPESA_CALLBACK_BASE_URL: 'https://demo.invalid',
+  PAYMENT_KEYS_SECRET: randomBytes(32).toString('base64'),
 });
 
 const { default: mongoose } = await import('mongoose');
@@ -52,11 +53,20 @@ await new Promise<void>((resolve, reject) => {
 
 /** Pretends that the tenant enters the PIN after 6 seconds. No phone rings, no money moves. */
 let prompts = 0;
+const testSentAt = new Map<string, number>();
 setMpesaGateway({
-  queryPayment: () => Promise.resolve({ state: 'pending' }),
-  requestPayment: (_account, { amount, callbackUrl }) => {
+  queryPayment: (_account, id) =>
+    Promise.resolve({
+      state: Date.now() - (testSentAt.get(id) ?? Infinity) > 6000 ? 'paid' : 'pending',
+    }),
+  requestPayment: (_account, { amount, callbackUrl, reference }) => {
     prompts += 1;
     const CheckoutRequestID = `demo-${prompts}`;
+    if (reference === 'TEST') {
+      // The KES 1 test of a payment account is asked for, nothing calls back.
+      testSentAt.set(CheckoutRequestID, Date.now());
+      return Promise.resolve(CheckoutRequestID);
+    }
     const [paymentId, token] = callbackUrl.split('/').slice(-2) as [string, string];
     const Item = [
       { Name: 'Amount', Value: amount },
