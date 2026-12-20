@@ -32,7 +32,7 @@ Notifications belong to the **person**, not to a role, so these endpoints need `
 }
 ```
 
-`link` says what it is about: `payment`, `payment_account`, `repair` or `move_out`. Opening it goes through the normal endpoints, so roles and scope are checked again. For older notifications, send `next` as `before`; `null` means there are no more.
+`link` says what it is about: `payment`, `payment_account`, `repair`, `move_out` or `calendar_note`. `organizationId` is `null` for a person's own [calendar reminders](calendar.md), which stay when they leave an organization. Opening it goes through the normal endpoints, so roles and scope are checked again. For older notifications, send `next` as `before`; `null` means there are no more.
 
 ## Who hears about what
 
@@ -45,6 +45,7 @@ Notifications belong to the **person**, not to a role, so these endpoints need `
 | [Payment to confirm](payments.md), with a daily reminder | caretakers and landlords; managers after 3 days | `payments_to_confirm` |
 | [Repair](repairs.md#emails) reported, commented, approved, closed; cost to approve | the tenant and staff; costs only landlords and managers | `repairs` |
 | [Moving out](move-outs.md): notice, withdrawn, moved out, deposit settled | landlords and managers; notice also caretakers | `move_outs` |
+| [Calendar reminder](calendar.md) | only the person who wrote the note | `calendar` |
 
 Whoever caused a repair event, recorded a payment or settled a deposit is not told about it. After a tenancy is closed, its tenant hears nothing more about repairs there.
 
@@ -56,7 +57,7 @@ Login codes, password messages and invitations are emails only, and cannot be tu
 { "rent_paid": false }
 ```
 
-**200** `{ "emails": { "rent_paid": false, "payments_to_confirm": true, "repairs": true, "move_outs": true } }`
+**200** `{ "emails": { "rent_paid": false, "payments_to_confirm": true, "repairs": true, "move_outs": true, "calendar": true } }`
 
 All topics start on. Turning one off stops the email only; the notification still appears in the app. Unknown topics answer **400**.
 
