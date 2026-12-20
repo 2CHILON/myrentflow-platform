@@ -51,11 +51,11 @@ Secrets are encrypted (`SecureString`) in Parameter Store under `/myrentflow/pro
 | `PAYMENT_KEYS_SECRET` | Terraform, random, not kept in the state. **Keep a copy in a password manager:** if it is lost, every landlord must enter their M-Pesa keys again |
 | `ORIGIN_SECRET` | Terraform, random. CloudFront needs the same value, so this one is in the state |
 
-`CORS_ORIGINS` and `MPESA_CALLBACK_BASE_URL` follow when CloudFront has an address.
+Terraform also stores `CORS_ORIGINS` and `MPESA_CALLBACK_BASE_URL` there, made from the CloudFront address. They are no secrets.
 
 Changed settings are read at the next cold start.
 
-CloudFront must send `x-origin-secret`, and pass on `CloudFront-Viewer-Address`. Without the second one, all visitors share one login limit.
+CloudFront sends two headers with every request to the API: `x-origin-secret`, and `x-viewer-ip` with the visitor's address. Without the second one, all visitors would share one login limit. See [CloudFront](cloudfront.md).
 
 ## Put a new version online
 
