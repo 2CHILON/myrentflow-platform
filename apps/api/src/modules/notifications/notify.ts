@@ -29,7 +29,7 @@ export interface Notice {
  * problems are only logged, and one bad address does not stop the others.
  */
 export async function notify(
-  organizationId: Types.ObjectId,
+  organizationId: Types.ObjectId | null,
   link: Link,
   write: () => Promise<Notice | null>,
 ): Promise<void> {
