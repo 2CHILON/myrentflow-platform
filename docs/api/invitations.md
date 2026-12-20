@@ -86,7 +86,7 @@ Only for the signed-in user's own email address.
 | Endpoint | Permission | Result |
 | --- | --- | --- |
 | `GET /me/home` | `tenancy:read` | the tenant's own tenancy, unit, images, and property with its notice period (`noticeDays`) and the day rent is due (`rentDueDay`) |
-| `GET /tenancies` | `tenancy:read` | staff: tenancies in their properties, with tenant contacts; a tenant: only their own |
+| `GET /tenancies` | `tenancy:read` | staff: tenancies in their properties, with tenant contacts (`email` is `null` after a tenant [deleted their account](account.md)); a tenant: only their own |
 | `PATCH /tenancies/:id/terms` | `lease_terms:manage` | changes what a sitting tenant pays |
 
 Former tenants can still open `GET /me/home`, with an empty `images` list.
