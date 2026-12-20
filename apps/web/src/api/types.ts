@@ -158,7 +158,7 @@ export interface Meters {
   }[];
 }
 
-interface Collected {
+export interface Collected {
   expected: number;
   collected: number;
   outstanding: number;
@@ -168,6 +168,33 @@ type RentFigures = Record<'rent' | 'serviceCharge' | 'utilities' | 'total' | 'de
 export interface RentReport {
   totals: RentFigures;
   properties: ({ id: string; name: string } & RentFigures)[];
+}
+
+/** What one property received between two days. */
+export interface ReceivedFigures {
+  received: number;
+  rent: number;
+  serviceCharge: number;
+  water: number;
+  electricity: number;
+  garbage: number;
+  paidAhead: number;
+  deposits: number;
+  outstanding: number;
+  repairs: number;
+}
+
+export interface ReceivedProperty extends ReceivedFigures {
+  id: string;
+  name: string;
+  payments: {
+    id: string;
+    paidAt: string;
+    doorNumber: string | null;
+    tenantName: string | null;
+    mpesaReceipt: string | null;
+    amount: number;
+  }[];
 }
 
 export interface RepairReport {
