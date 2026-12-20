@@ -26,6 +26,50 @@ Each property has the same five amounts as `totals` (shortened above).
 - `collected` is what has been paid **on that month's bills** so far, whenever the money arrived. January rent paid in February counts for January.
 - `deposits` are not part of `total`: they are held for the tenant and may be paid back.
 
+### `GET /reports/received?from=2027-01-01&to=2027-01-31`
+
+Permission `report:rent`: landlords see their assigned properties, property managers all of them. Both days are required and both count. The "Rent in" report that can be printed is made from this.
+
+```json
+{
+  "from": "2027-01-01",
+  "to": "2027-01-31",
+  "properties": [
+    {
+      "id": "...",
+      "name": "Sunrise Apartments",
+      "received": 14000,
+      "rent": 12000,
+      "serviceCharge": 500,
+      "water": 900,
+      "electricity": 0,
+      "garbage": 300,
+      "paidAhead": 300,
+      "deposits": 12000,
+      "outstanding": 5000,
+      "repairs": 2500,
+      "payments": [
+        {
+          "id": "...",
+          "paidAt": "2027-01-05T00:00:00.000Z",
+          "doorNumber": "101",
+          "tenantName": "Tom Tenant",
+          "mpesaReceipt": "TLJ7ABC123",
+          "amount": 14000
+        }
+      ]
+    }
+  ]
+}
+```
+
+- It counts the **day the money arrived**: January rent paid on 3 February is in February. `GET /reports/rent` counts the month of the bill instead, so the two can differ.
+- Days start at midnight in Kenya, as on an M-Pesa statement.
+- `received` is `rent`, `serviceCharge`, `water`, `electricity`, `garbage` and `paidAhead` together. `deposits` are apart, because they are held for the tenant. The amounts in `payments` leave deposits out too, so they add up to `received`.
+- `paidAhead` is not used for a bill yet. Once a new bill uses it, the same report shows it under that bill's kind; `received` stays the same.
+- Reversed payments are left out. So are bills paid from a deposit when a tenant moves out: no money arrived then.
+- `outstanding` is what is still to be paid now, for bills due up to the last day. `repairs` is the cost of repairs closed in these days.
+
 ### `GET /reports/repairs?period=2027-01`
 
 Permission `report:repair_costs`: landlords see their assigned properties, property managers all of them.
