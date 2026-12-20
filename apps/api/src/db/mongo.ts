@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type ConnectOptions } from 'mongoose';
 import { logger } from '../lib/logger.js';
 
 // Reject query filters on fields that are not in the schema, instead of silently
@@ -19,12 +19,12 @@ export function dbStatus(): DbStatus {
   return STATES[mongoose.connection.readyState] ?? 'disconnected';
 }
 
-export async function connectToDatabase(uri: string): Promise<void> {
-  mongoose.connection.on('connected', () => logger.info('MongoDB connected'));
-  mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
-  mongoose.connection.on('error', (error) => logger.error({ err: error }, 'MongoDB error'));
+mongoose.connection.on('connected', () => logger.info('MongoDB connected'));
+mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
+mongoose.connection.on('error', (error) => logger.error({ err: error }, 'MongoDB error'));
 
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
+export async function connectToDatabase(uri: string, options: ConnectOptions = {}): Promise<void> {
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000, ...options });
 }
 
 export async function disconnectFromDatabase(): Promise<void> {

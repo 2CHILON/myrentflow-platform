@@ -1,8 +1,9 @@
 import { createTransport } from 'nodemailer';
+import { env } from '../config/env.js';
 import { AppError } from '../errors/app-error.js';
 import { emailPage } from './email-page.js';
 import { logger } from './logger.js';
-import type { Email, Mailer } from './mailer.js';
+import { setMailer, type Email, type Mailer } from './mailer.js';
 
 export interface GmailAccount {
   user: string;
@@ -74,4 +75,13 @@ export class GmailMailer implements Mailer {
   close(): void {
     this.transport.close();
   }
+}
+
+/** Sends all emails through Gmail from now on. Null when the settings name no account. */
+export function connectGmail(): GmailMailer | null {
+  const { GMAIL_USER: user, GMAIL_APP_PASSWORD: appPassword } = env;
+  if (!user || !appPassword) return null;
+  const gmail = new GmailMailer({ user, appPassword });
+  setMailer(gmail);
+  return gmail;
 }

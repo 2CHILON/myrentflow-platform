@@ -39,3 +39,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Packs the API for AWS Lambda and runs the result here, on Linux like Lambda.
+      - run: npm run lambda:try

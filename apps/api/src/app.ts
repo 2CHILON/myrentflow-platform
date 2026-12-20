@@ -42,7 +42,7 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // behind one AWS load balancer: use its client IP
+  app.set('trust proxy', 1); // behind one proxy (CloudFront): use the visitor's IP it passes on
 
   app.use(helmet()); // secure HTTP headers
   app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }));
@@ -76,8 +76,6 @@ export function createApp() {
   app.use('/move-outs', moveOutRouter);
   app.use('/reports', reportRouter);
   app.use('/callbacks/mpesa', mpesaCallbackRouter);
-
-  // Further feature routers (notifications, ...) are mounted here.
 
   app.use(notFoundHandler);
   app.use(errorHandler); // must be last

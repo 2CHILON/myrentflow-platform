@@ -35,6 +35,7 @@ erDiagram
 | `users` | `email` (unique), `passwordHash`, `name`, `phone`, `emailVerified`, `mfaEnabled`, `mutedEmails[]`, `status` (`active` / `deleted`) | One per person, independent of organizations; kept when they move out (see [account lifecycle](multi-tenancy.md#account-lifecycle-moving-out-and-moving-on)). `deleted` keeps an empty record without personal details, because bills and receipts point to it. |
 | `organizations` | `name`, `country`, `currency`, `lastReceiptNumber`, `staffVersion` | A management company or independent landlord. |
 | `memberships` | `userId`, `organizationId`, `role`, `propertyIds[]`, `tenancyId`, `status` (`active` / `ended`), `endedAt`, `endedBy` | Links a user to an organization with a role and scope. `role` is one of `tenant`, `former_tenant`, `caretaker`, `landlord`, `property_manager`. |
+| `rate_limits` | `_id` (limit and IP address), `hits`, `resetAt` | Shared by all running copies of the API. TTL index deletes counts when their time is over. |
 | `auth_codes` | `userId`, `purpose` (`verify_email` / `mfa` / `reset_password` / `change_email` / `delete_account`), `codeHash`, `expiresAt` | TTL index deletes codes after expiry. |
 | `refresh_tokens` | `userId`, `tokenHash`, `familyId`, `expiresAt`, `revokedAt` | Supports rotation and reuse detection. |
 

@@ -127,6 +127,7 @@ Run these from the repository root:
 | `npm test` | Run all tests |
 | `npm run mpesa:try -- 0712345678` | Send a test M-Pesa prompt through the sandbox |
 | `npm run email:try -- you@example.com` | Send a test email through Gmail |
+| `npm run lambda:try` | Pack the API and run it the way AWS Lambda does |
 | `npm run lint` | Check code for common mistakes (ESLint) |
 | `npm run format` | Format code (Prettier) |
 | `npm run typecheck` | Check TypeScript types without building |

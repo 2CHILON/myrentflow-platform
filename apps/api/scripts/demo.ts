@@ -38,7 +38,7 @@ const { hashPassword } = await import('../src/lib/password.js');
 const { setMailer } = await import('../src/lib/mailer.js');
 const { signAccessToken } = await import('../src/modules/auth/tokens.js');
 const { MembershipModel } = await import('../src/modules/memberships/membership.model.js');
-const { startCalendarSchedule } = await import('../src/modules/calendar/calendar.schedule.js');
+const { startTimers } = await import('../src/jobs/timers.js');
 const { runMoveOuts } = await import('../src/modules/move-outs/move-out.service.js');
 const { setMpesaGateway } = await import('../src/modules/payments/mpesa-account.js');
 const { handleCallback } = await import('../src/modules/payments/payment.service.js');
@@ -268,7 +268,7 @@ await tom.call('POST', '/me/calendar', {
   remindAt: new Date(Date.now() + 30_000).toISOString(),
 });
 await tom.call('POST', '/me/calendar', { title: 'Buy a new doormat', day: day(3) });
-startCalendarSchedule();
+startTimers(['calendar']);
 
 setMailer({
   send: ({ to, subject, text }) => {
