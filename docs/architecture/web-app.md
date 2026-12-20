@@ -88,3 +88,5 @@ Drawn with Three.js through React Three Fiber, from the units that the list belo
 ## Design
 
 Phone first: pages are made for a small screen and get wider layouts from 768 pixels, where the menu moves from the bottom to the side. The profile and log out are on every page: behind the initials at the top on phones, below the menu on computers. Text in fields is at least 16 pixels, and buttons are at least 44 pixels high.
+
+The profile also has the [email change and account deletion](../api/account.md). People without a home or a team reach it from the start page, because their account is theirs either way.
