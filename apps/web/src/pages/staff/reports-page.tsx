@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { RefundReport, RentReport, RepairReport } from '../../api/types';
+import type { Collected, RefundReport, RentReport, RepairReport } from '../../api/types';
 import { Card, Figure, PageTitle } from '../../components/card';
 import { Details } from '../../components/details';
 import { ErrorMessage, Loading } from '../../components/feedback';
@@ -7,27 +7,40 @@ import { Select } from '../../components/form';
 import { LinkRow, Rows } from '../../components/rows';
 import { formatMoney, formatMonth, lastMonths } from '../../lib/format';
 import { useWorkspaceQuery } from '../../session/workspace';
+import { RentIn } from './rent-in';
 
 export function ReportsPage() {
   const months = lastMonths(24);
   const [period, setPeriod] = useState(months[0]!);
   return (
     <>
-      <PageTitle>Reports</PageTitle>
-      <Select
-        label="Month"
-        value={period}
-        onChange={(event) => setPeriod(event.target.value)}
-        options={months.map((month) => [month, formatMonth(month)] as const)}
-      />
-      <Rent period={period} />
-      <Repairs period={period} />
-      <Refunds period={period} />
+      <div className="print:hidden">
+        <PageTitle>Reports</PageTitle>
+      </div>
+      <RentIn />
+      <div className="space-y-5 pt-4 print:hidden">
+        <h2 className="text-xl font-semibold">Overview of a month</h2>
+        <Select
+          label="Month"
+          value={period}
+          onChange={(event) => setPeriod(event.target.value)}
+          options={months.map((month) => [month, formatMonth(month)] as const)}
+        />
+        <Bills period={period} />
+        <Repairs period={period} />
+        <Refunds period={period} />
+      </div>
     </>
   );
 }
 
-function Rent({ period }: { period: string }) {
+/** Says both amounts in words: "12,000 of 50,000" is easy to misread. */
+const paidAndOpen = ({ collected, outstanding }: Collected) =>
+  outstanding > 0
+    ? `${formatMoney(collected)} paid, ${formatMoney(outstanding)} still to be paid`
+    : `${formatMoney(collected)} paid`;
+
+function Bills({ period }: { period: string }) {
   const query = useWorkspaceQuery<RentReport>(`/reports/rent?period=${period}`);
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorMessage error={query.error} retry={() => void query.refetch()} />;
@@ -41,10 +54,14 @@ function Rent({ period }: { period: string }) {
   ] as const;
   return (
     <>
+      <p className="text-muted">
+        The bills of this month, and what has been paid on them, whenever the money arrived. So it
+        can differ from the money that came in this month.
+      </p>
       <dl className="grid gap-3 sm:grid-cols-3">
-        <Figure label="Expected" value={formatMoney(totals.total.expected)} />
-        <Figure label="Collected" value={formatMoney(totals.total.collected)} />
-        <Figure label="Still open" value={formatMoney(totals.total.outstanding)} />
+        <Figure label="Billed" value={formatMoney(totals.total.expected)} />
+        <Figure label="Paid so far" value={formatMoney(totals.total.collected)} />
+        <Figure label="Still to be paid" value={formatMoney(totals.total.outstanding)} />
       </dl>
       <Card title="By property">
         {properties.length === 0 && <p className="text-muted">No properties yet.</p>}
@@ -52,20 +69,13 @@ function Rent({ period }: { period: string }) {
           {properties.map(({ id, name, total }) => (
             <li key={id} className="py-3">
               <p className="font-medium">{name}</p>
-              <p className="tabular-nums">
-                {formatMoney(total.collected)} of {formatMoney(total.expected)} collected
-              </p>
+              <p className="tabular-nums">{paidAndOpen(total)}</p>
             </li>
           ))}
         </Rows>
       </Card>
       <Card title="By kind">
-        <Details
-          rows={kinds.map(([label, { collected, expected }]) => [
-            label,
-            `${formatMoney(collected)} of ${formatMoney(expected)}`,
-          ])}
-        />
+        <Details rows={kinds.map(([label, amounts]) => [label, paidAndOpen(amounts)])} />
       </Card>
     </>
   );
