@@ -74,6 +74,9 @@ function TenantHome() {
             <ButtonLink to="/repairs/new" variant="secondary">
               Report a repair
             </ButtonLink>
+            <ButtonLink to="/calendar" variant="secondary">
+              Calendar
+            </ButtonLink>
           </>
         )}
         <ButtonLink to="/moving-out" variant="secondary">
