@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 // Trim and lowercase first, then validate, so ' Amina@Example.com' is accepted as 'amina@example.com'.
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address'));
+export const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .pipe(z.email('Enter a valid email address'));
 
 /**
  * Length matters more than complexity rules (NIST SP 800-63B), so we ask for at
@@ -12,7 +17,7 @@ const password = z
   .min(10, 'Password must be at least 10 characters')
   .max(128, 'Password must be at most 128 characters');
 
-const code = z.string().regex(/^\d{6}$/, 'Code must be 6 digits');
+export const code = z.string().regex(/^\d{6}$/, 'Code must be 6 digits');
 
 export const signupSchema = z.object({
   email,
