@@ -1,7 +1,13 @@
 import { model, Schema, type InferSchemaType, type HydratedDocument } from 'mongoose';
 
 /** Emails people may turn off. Anything else, such as a receipt, is always sent. */
-export const EMAIL_TOPICS = ['rent_paid', 'payments_to_confirm', 'repairs', 'move_outs'] as const;
+export const EMAIL_TOPICS = [
+  'rent_paid',
+  'payments_to_confirm',
+  'repairs',
+  'move_outs',
+  'calendar',
+] as const;
 export type EmailTopic = (typeof EMAIL_TOPICS)[number];
 
 /**
