@@ -8,6 +8,7 @@
 | `session/` | who is signed in, and the chosen workspace |
 | `layout/` | the frame around pages, the menu, and the profile with log out |
 | `pages/` | pages for everyone; `pages/tenant/` is about one's own home, `pages/staff/` about the homes of others |
+| `lib/` | small helpers without a screen of their own, such as dates, money and the layout of the 3D building |
 | `components/` | buttons, fields, cards and messages |
 | `index.css` | all colours, as names such as `brand` and `muted` |
 
@@ -51,11 +52,28 @@ A former tenant sees the same pages read-only. The only thing they can still cha
 | Meters | enter a reading, take a wrong one back, see prices and earlier readings |
 | Moving out | answer early notice, deduct damage from the deposit, record the refund |
 | Reports | rent expected and collected, repair costs and refunds, per month |
+| Properties | every building with its units, prices and rules; property managers add and change them |
+| Property | the building in 3D (landlords and property managers), its units by floor |
+| Unit | who lives there and the rent for the next tenant; property managers change the door number and amounts |
+| Invitations | landlords invite tenants; property managers invite staff too; cancel what is not answered yet |
+| Payment accounts | property managers only: the Till or Paybill of each property, its keys and the KES 1 test |
 | Staff | property managers only: who looks after which property, change that, remove someone |
 
-Both roles use the same pages. `hasPermission` leaves out what a caretaker may not do, such as approving a cost, and the API leaves the money out of move-outs for them. On phones, Tenants, Meters, Moving out, Reports and Staff are behind "More".
+Both roles use the same pages. `hasPermission` leaves out what a caretaker may not do, such as approving a cost, and the API leaves the money out of move-outs for them. On phones, everything except Home, Payments, Repairs and Notifications is behind "More".
 
 The API answers with ids. `components/who.tsx` turns them into names; a page with many of them still asks only once, because React Query shares one request between components that need the same address. After every change, `useReload` fetches whatever is on the screen again.
+
+A unit's rent is for its next tenant, and what a sitting tenant pays is on the tenant's page ([why](../api/invitations.md#advertised-rent-and-agreed-rent)). The pages say so wherever one of the two is changed.
+
+## The 3D building
+
+Drawn with Three.js through React Three Fiber, from the units that the list below it shows, so there is nothing to upload ([3D house models](overview.md#3d-house-models)).
+
+- `lib/building.ts` works out where each unit goes. With more than 4 units on a floor, half are at the back. It is plain arithmetic, so it is tested without drawing.
+- `components/building-scene.tsx` draws it. Three.js is larger than the rest of the app together, so this file is only downloaded when a building is opened.
+- It draws only when something changes, not 60 times a second, to spare phone batteries. Buildings above 200 units are drawn without windows and door numbers.
+- Dragging sideways turns the building; dragging up and down on a phone still scrolls the page. Buttons do the same for people who cannot drag.
+- A picture cannot be read by a screen reader, and some browsers have no 3D. So everything in it is also in the list of units, and colours always come with words.
 
 ## Design
 
