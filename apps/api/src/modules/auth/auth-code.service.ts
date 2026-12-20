@@ -5,24 +5,36 @@ import { AuthCodeModel, type CodePurpose } from './auth-code.model.js';
 export const CODE_TTL_MINUTES = 10;
 export const MAX_CODE_ATTEMPTS = 5;
 
-function hashCode(userId: Types.ObjectId, purpose: CodePurpose, code: string): string {
+function hashCode(
+  userId: Types.ObjectId,
+  purpose: CodePurpose,
+  code: string,
+  subject: string,
+): string {
   // Mixing in the user and purpose means the same 6 digits hash differently
   // for every user and every kind of code.
-  return createHash('sha256').update(`${userId.toString()}:${purpose}:${code}`).digest('hex');
+  return createHash('sha256')
+    .update(`${userId.toString()}:${purpose}:${code}:${subject}`)
+    .digest('hex');
 }
 
 /**
  * Creates a fresh 6-digit code and returns it in plain text so it can be emailed.
- * Any earlier code for the same purpose stops working.
+ * Any earlier code for the same purpose stops working. With a `subject`, such as
+ * a new email address, the code only works for exactly that.
  */
-export async function issueCode(userId: Types.ObjectId, purpose: CodePurpose): Promise<string> {
+export async function issueCode(
+  userId: Types.ObjectId,
+  purpose: CodePurpose,
+  subject = '',
+): Promise<string> {
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0'); // crypto-secure random
 
   await AuthCodeModel.deleteMany({ userId, purpose });
   await AuthCodeModel.create({
     userId,
     purpose,
-    codeHash: hashCode(userId, purpose, code),
+    codeHash: hashCode(userId, purpose, code, subject),
     expiresAt: new Date(Date.now() + CODE_TTL_MINUTES * 60_000),
   });
 
@@ -37,12 +49,13 @@ export async function consumeCode(
   userId: Types.ObjectId,
   purpose: CodePurpose,
   code: string,
+  subject = '',
 ): Promise<boolean> {
   const record = await AuthCodeModel.findOne({ userId, purpose, expiresAt: { $gt: new Date() } });
   if (!record) return false;
 
   const expected = Buffer.from(record.codeHash, 'hex');
-  const actual = Buffer.from(hashCode(userId, purpose, code), 'hex');
+  const actual = Buffer.from(hashCode(userId, purpose, code, subject), 'hex');
 
   // timingSafeEqual takes the same time whether the first or last byte differs,
   // so response timing reveals nothing about the code.
