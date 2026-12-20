@@ -7,14 +7,15 @@ import type { EmailSettings, ListNotificationsQuery } from './notification.schem
 
 /**
  * A person's own notifications, from organizations they still belong to: a
- * caretaker who has left no longer sees what happened there.
+ * caretaker who has left no longer sees what happened there. `null` is for their
+ * own reminders, which belong to no organization.
  */
 async function own(userId: string) {
   const organizationIds = await MembershipModel.distinct('organizationId', {
     userId,
     status: 'active',
   });
-  return { userId, organizationId: { $in: organizationIds } };
+  return { userId, organizationId: { $in: [...organizationIds, null] } };
 }
 
 /** Newest first. `next` is the cursor for the following page, or null at the end. */
