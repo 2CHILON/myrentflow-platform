@@ -21,7 +21,7 @@ export function webEvent({ method = 'GET', path, body, cookies, headers }: Call)
     headers: {
       'content-type': 'application/json',
       'x-origin-secret': ORIGIN_SECRET,
-      'cloudfront-viewer-address': '203.0.113.7:46532',
+      'x-viewer-ip': '203.0.113.7',
       ...headers,
     },
     ...(cookies && { cookies }),
