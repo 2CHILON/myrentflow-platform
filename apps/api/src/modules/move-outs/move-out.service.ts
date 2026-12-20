@@ -92,7 +92,12 @@ async function schedule(moveOut: MoveOutDocument, session: ClientSession) {
 async function create(
   tenancy: TenancyDocument,
   date: Date,
-  details: { reason?: string | undefined; requestedByName: string; refundTo: RefundTo },
+  details: {
+    reason?: string | undefined;
+    requestedBy: string;
+    requestedByName: string;
+    refundTo: RefundTo;
+  },
   needsApproval: (noticeDays: number) => boolean,
 ) {
   if (tenancy.status !== 'active') throw AppError.conflict('This tenancy is already ending');
@@ -145,6 +150,7 @@ export async function giveNotice(scope: Scope, input: GiveNoticeInput) {
     date,
     {
       reason: input.reason,
+      requestedBy: scope.userId,
       requestedByName: name,
       refundTo: input.refundTo ?? (await defaultRefundTo(scope.userId)),
     },
@@ -178,6 +184,7 @@ export async function endTenancy(scope: Scope, input: EndTenancyInput) {
     date,
     {
       reason: input.reason,
+      requestedBy: scope.userId,
       requestedByName: name,
       // The tenant can still fill this in or change it.
       refundTo: { method: 'mpesa', phone: phone.success ? phone.data : '' },
