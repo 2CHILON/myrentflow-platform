@@ -9,6 +9,16 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0" # any 6.x; .terraform.lock.hcl holds the exact one
     }
+    # Makes random passwords.
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
+    }
+    # Makes the zip file that Lambda wants.
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
 }
 
