@@ -51,7 +51,7 @@ A former tenant sees the same pages read-only. The only thing they can still cha
 | Tenants | search, contact details, bills, ending a tenancy |
 | Meters | enter a reading, take a wrong one back, see prices and earlier readings |
 | Moving out | answer early notice, deduct damage from the deposit, record the refund |
-| Reports | rent expected and collected, repair costs and refunds, per month |
+| Reports | the "Rent in" report to print, then the bills, repair costs and refunds of a month |
 | Properties | every building with its units, prices and rules; property managers add and change them |
 | Property | the building in 3D (landlords and property managers), its units by floor |
 | Unit | who lives there and the rent for the next tenant; property managers change the door number and amounts |
@@ -64,6 +64,14 @@ Both roles use the same pages. `hasPermission` leaves out what a caretaker may n
 The API answers with ids. `components/who.tsx` turns them into names; a page with many of them still asks only once, because React Query shares one request between components that need the same address. After every change, `useReload` fetches whatever is on the screen again.
 
 A unit's rent is for its next tenant, and what a sitting tenant pays is on the tenant's page ([why](../api/invitations.md#advertised-rent-and-agreed-rent)). The pages say so wherever one of the two is changed.
+
+## The "Rent in" report
+
+Landlords and property managers tick what is on the paper: which properties, who paid, services subtracted, deposits, repair costs, what is still to be paid. Nothing but the amount received is on it at first, because "12,000 of 50,000" confuses people who only want to know what came in.
+
+- The API sends everything for the chosen days once; ticking a box only changes what is shown, so it is instant. The grand total is added up in the browser, from the ticked properties.
+- Printing uses the browser's own print window, which can also save a PDF. Tailwind's `print:hidden` leaves the menu, the boxes and the rest of the page off the paper.
+- It counts the day the money arrived; the overview below it counts the month of the bill ([why they differ](../api/reports.md)). The page says which is which.
 
 ## The 3D building
 
