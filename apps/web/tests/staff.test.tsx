@@ -389,7 +389,7 @@ describe('reports', () => {
       refunds: [],
     };
     open('/reports');
-    expect(await screen.findByText('KES 12,800 of KES 25,600 collected')).toBeTruthy();
+    expect(await screen.findByText('KES 12,800 paid, KES 12,800 still to be paid')).toBeTruthy();
     expect(await screen.findByText('Sunrise (1 closed)')).toBeTruthy();
     expect(await screen.findByText('None this month.')).toBeTruthy();
   });

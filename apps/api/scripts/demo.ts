@@ -246,6 +246,19 @@ await liam.call('PUT', `/move-outs/${moveOut.id}/deductions`, {
   deductions: [{ reason: 'Broken wall switches', amount: 5_000 }],
 });
 
+// For the "Rent in" report: money in the other property, and a finished repair.
+await mary.call('POST', '/payments/records', {
+  tenancyId: tenancyOf(carol),
+  amount: 9_000,
+  mpesaCode: 'TLJ7DEMO04',
+});
+const { repair: gate } = await liam.call('POST', '/repairs', {
+  propertyId: sunrise.id,
+  title: 'Broken gate lock',
+  description: 'The gate does not close.',
+});
+await liam.call('POST', `/repairs/${gate.id}/close`, { cost: 1_500, resolution: 'New lock' });
+
 setMailer({
   send: ({ to, subject, text }) => {
     console.log(`\n--- Email to ${to} ---\n${subject}\n\n${text}\n---`);

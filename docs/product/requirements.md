@@ -66,6 +66,7 @@ Has every caretaker permission for the properties they own, plus:
 | LAN-07 | Close tenant accounts. |
 | LAN-08 | View the house as a 3D model: first a generated block model (floors and units coloured by status); later, optionally, an uploaded `.glb` model. |
 | LAN-09 | Open, close and delete repair requests. |
+| LAN-10 | Print a "Rent in" report of the money received in a month or between two dates, and choose what is on it: who paid, services subtracted, deposits, repair costs, what is still to be paid. |
 
 ## Property Manager
 
@@ -78,6 +79,7 @@ Has every landlord permission across **all** properties of the organization, in 
 | PMG-03 | Manage relationships: assign landlords and caretakers to properties, and tenants to units. |
 | PMG-04 | Set leasing terms (rent, deposit, notice period, refund policy). |
 | PMG-05 | Approve repair requests. |
+| PMG-06 | Print the "Rent in" report (LAN-10) for the whole portfolio or some properties, with each property's amount and a grand total. |
 
 ## Non-functional requirements
 
