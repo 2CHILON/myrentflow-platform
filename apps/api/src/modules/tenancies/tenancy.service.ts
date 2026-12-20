@@ -39,7 +39,11 @@ export async function listTenancies(scope: Scope) {
       ...toTenancyView(tenancy),
       doorNumber: doorOf.get(tenancy.unitId.toString()) ?? null,
       tenant: tenant
-        ? { name: tenant.name, email: tenant.email, phone: tenant.phone ?? null }
+        ? {
+            name: tenant.name,
+            email: tenant.status === 'active' ? tenant.email : null,
+            phone: tenant.phone ?? null,
+          }
         : null,
     };
   });
