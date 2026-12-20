@@ -11,3 +11,15 @@ mock_resource "aws_cloudfront_function" {
     arn = "arn:aws:cloudfront::123456789012:function/pretended"
   }
 }
+
+mock_resource "aws_lambda_function" {
+  defaults = {
+    arn = "arn:aws:lambda:eu-west-1:123456789012:function:pretended"
+  }
+}
+
+mock_resource "aws_sns_topic" {
+  defaults = {
+    arn = "arn:aws:sns:eu-west-1:123456789012:pretended"
+  }
+}
