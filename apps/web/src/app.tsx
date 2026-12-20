@@ -17,12 +17,18 @@ import { NotificationsPage } from './pages/notifications-page';
 import { PaymentPage } from './pages/payment-page';
 import { NewRepairPage, RepairPage, RepairsPage } from './pages/repairs-page';
 import { SettingsPage } from './pages/settings-page';
+import { InvitationsPage } from './pages/staff/invitations-page';
 import { MetersPage, UnitReadingsPage } from './pages/staff/meters-page';
 import { MoveOutPage, MoveOutsPage } from './pages/staff/move-outs-page';
+import { NewInvitationPage } from './pages/staff/new-invitation-page';
+import { NewPropertyPage } from './pages/staff/new-property-page';
+import { PaymentAccountsPage } from './pages/staff/payment-accounts-page';
 import { PaymentsPage, RecordPaymentPage } from './pages/staff/payments-page';
+import { PropertiesPage, PropertyPage } from './pages/staff/properties-page';
 import { ReportsPage } from './pages/staff/reports-page';
 import { StaffPage } from './pages/staff/staff-page';
 import { TenantPage, TenantsPage } from './pages/staff/tenants-page';
+import { UnitPage } from './pages/staff/unit-page';
 import { useSession } from './session/session';
 import { useWorkspace, WorkspaceProvider } from './session/workspace';
 
@@ -72,6 +78,12 @@ function SignedIn() {
           <>
             <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/payments/new" element={<RecordPaymentPage />} />
+            <Route path="/properties" element={<PropertiesPage />} />
+            <Route path="/properties/:propertyId" element={<PropertyPage />} />
+            <Route path="/properties/:propertyId/units/:unitId" element={<UnitPage />} />
+            {hasPermission(current.role, 'property:manage') && (
+              <Route path="/properties/new" element={<NewPropertyPage />} />
+            )}
             <Route path="/tenants" element={<TenantsPage />} />
             <Route path="/tenants/:tenancyId" element={<TenantPage />} />
             <Route path="/meters" element={<MetersPage />} />
@@ -80,6 +92,15 @@ function SignedIn() {
             <Route path="/move-outs/:moveOutId" element={<MoveOutPage />} />
             {hasPermission(current.role, 'report:rent') && (
               <Route path="/reports" element={<ReportsPage />} />
+            )}
+            {hasPermission(current.role, 'tenant:invite') && (
+              <>
+                <Route path="/invitations" element={<InvitationsPage />} />
+                <Route path="/invitations/new" element={<NewInvitationPage />} />
+              </>
+            )}
+            {hasPermission(current.role, 'payment_account:manage') && (
+              <Route path="/payment-accounts" element={<PaymentAccountsPage />} />
             )}
             {hasPermission(current.role, 'membership:manage') && (
               <Route path="/staff" element={<StaffPage />} />
