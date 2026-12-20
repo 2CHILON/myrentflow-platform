@@ -10,6 +10,8 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 | `state.tf` | the private bucket for the state |
 | `web-files.tf` | the private bucket for the built web app |
 | `lambda.tf` | the two functions, their logs and the web address |
+| `cloudfront.tf` | the public https address for the web app and the API |
+| `viewer-request.js` | a small function that runs inside CloudFront |
 | `permissions.tf` | what the functions may do on AWS |
 | `settings.tf` | the secrets in Parameter Store |
 | `outputs.tf` | what Terraform shows at the end |

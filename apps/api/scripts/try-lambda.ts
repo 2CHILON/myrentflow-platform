@@ -54,7 +54,7 @@ async function request(method: string, path: string, body?: object, originSecret
     headers: {
       'content-type': 'application/json',
       'x-origin-secret': originSecret,
-      'cloudfront-viewer-address': '203.0.113.7:46532',
+      'x-viewer-ip': '203.0.113.7',
     },
     requestContext: { http: { method, path, sourceIp: '130.176.0.1' } },
     body: body && JSON.stringify(body),

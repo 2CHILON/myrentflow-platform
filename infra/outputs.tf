@@ -14,3 +14,8 @@ output "api_url" {
   description = "The function's own address. It answers 403 to everyone except CloudFront."
   value       = aws_lambda_function_url.api.function_url
 }
+
+output "app_url" {
+  description = "Where everyone opens MyRentFlow."
+  value       = local.app_url
+}

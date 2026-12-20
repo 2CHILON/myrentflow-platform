@@ -73,13 +73,13 @@ describe('the function behind the web address', () => {
     expect(again.body.accessToken).toEqual(expect.any(String));
   });
 
-  it.each([
-    ['203.0.113.7:46532', '203.0.113.7'],
-    ['2001:db8::17:46532', '2001:db8::17'],
-  ])('sees the visitor at %s, not CloudFront or an invented address', async (viewer, ip) => {
-    await logIn({ 'cloudfront-viewer-address': viewer, 'x-forwarded-for': '1.2.3.4' });
-    expect((await RefreshTokenModel.findOne())?.ip).toBe(ip);
-  });
+  it.each(['203.0.113.7', '2001:db8::17'])(
+    'sees the visitor at %s, not CloudFront or an invented address',
+    async (ip) => {
+      await logIn({ 'x-viewer-ip': ip, 'x-forwarded-for': '1.2.3.4' });
+      expect((await RefreshTokenModel.findOne())?.ip).toBe(ip);
+    },
+  );
 
   it('answers unknown addresses like the normal API', async () => {
     const { statusCode, body } = await call({ path: '/api/nothing' });

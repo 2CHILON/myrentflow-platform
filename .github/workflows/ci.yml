@@ -59,3 +59,5 @@ jobs:
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
       - run: terraform test
+      # The small function that runs inside CloudFront.
+      - run: node --test "tests/*.test.mjs"
