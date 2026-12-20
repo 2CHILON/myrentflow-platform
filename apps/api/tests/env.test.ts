@@ -33,4 +33,32 @@ describe('loadEnv', () => {
       loadEnv({ MONGODB_URI: 'mongodb://localhost/test', JWT_ACCESS_SECRET: 'too-short' }),
     ).toThrow(/JWT_ACCESS_SECRET/);
   });
+
+  describe('Gmail', () => {
+    const base = { MONGODB_URI: 'mongodb://localhost/test', JWT_ACCESS_SECRET: SECRET };
+    const gmail = { GMAIL_USER: 'a@example.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' };
+
+    it('is optional while developing, and accepts the spaces Google shows', () => {
+      expect(loadEnv({ ...base, GMAIL_USER: '', GMAIL_APP_PASSWORD: '' }).GMAIL_USER).toBe(
+        undefined,
+      );
+      expect(loadEnv({ ...base, ...gmail }).GMAIL_APP_PASSWORD).toBe('abcdefghijklmnop');
+    });
+
+    it('needs both the address and the app password', () => {
+      expect(() => loadEnv({ ...base, GMAIL_USER: gmail.GMAIL_USER })).toThrow(/belong together/);
+    });
+
+    it('refuses something else than an app password, without repeating it', () => {
+      const load = () => loadEnv({ ...base, ...gmail, GMAIL_APP_PASSWORD: 'my-own-password' });
+      expect(load).toThrow(/16 letters/);
+      expect(load).not.toThrow(/my-own-password/);
+    });
+
+    it('is required in production, so that login codes never end up in the logs', () => {
+      const production = { ...base, NODE_ENV: 'production' };
+      expect(() => loadEnv(production)).toThrow(/required in production/);
+      expect(loadEnv({ ...production, ...gmail }).NODE_ENV).toBe('production');
+    });
+  });
 });
