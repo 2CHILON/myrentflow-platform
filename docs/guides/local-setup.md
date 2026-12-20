@@ -78,7 +78,7 @@ curl http://localhost:4000/health
 
 `"status": "ok"` and `"database": "connected"` mean everything works.
 
-Login codes and other emails are printed in this console until email sending is connected.
+Login codes and other emails are printed in this console, unless you [connect Gmail](#real-emails-through-gmail).
 
 ## 5. Run the web app
 
@@ -89,6 +89,19 @@ npm run dev:web
 ```
 
 Open <http://localhost:5173>. It expects the API on `http://localhost:4000`; set `VITE_API_URL` in `apps/web/.env` for another address. Use `localhost` and not `127.0.0.1`, because the API only accepts the addresses in `CORS_ORIGINS`.
+
+## Real emails through Gmail
+
+Optional: without it, emails are printed in the API console. In production it is required, because login codes must not end up in the logs.
+
+1. Create a Google account only for MyRentFlow and turn on **2-Step Verification**.
+2. Create an app password on <https://myaccount.google.com/apppasswords>.
+3. In `apps/api/.env`, fill in `GMAIL_USER` (the address) and `GMAIL_APP_PASSWORD` (the 16 letters). Never commit or share them.
+4. Run `npm run email:try -- you@example.com` with your own address. `Invalid login` means the address or the app password is wrong.
+
+From then on, `npm run dev:api` sends real emails to the addresses in your database, so only use addresses you own. `npm run demo:api` never sends any.
+
+The design of all emails is in `apps/api/src/lib/email-page.ts`. Every email also has a plain version, for mail apps that show no design.
 
 ## M-Pesa sandbox
 
@@ -113,6 +126,7 @@ Run these from the repository root:
 | `npm run demo:api` | Start the API with example data instead of your database |
 | `npm test` | Run all tests |
 | `npm run mpesa:try -- 0712345678` | Send a test M-Pesa prompt through the sandbox |
+| `npm run email:try -- you@example.com` | Send a test email through Gmail |
 | `npm run lint` | Check code for common mistakes (ESLint) |
 | `npm run format` | Format code (Prettier) |
 | `npm run typecheck` | Check TypeScript types without building |

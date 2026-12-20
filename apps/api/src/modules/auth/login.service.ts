@@ -40,6 +40,7 @@ export async function login(
   await mailer.send({
     to: user.email,
     subject: 'Your MyRentFlow login code',
+    code,
     text: `Your login code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you did not try to log in, change your password.`,
   });
 

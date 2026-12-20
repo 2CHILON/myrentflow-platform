@@ -21,6 +21,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:api": "npm run dev --workspace @myrentflow/api",
     "mpesa:try": "npm run mpesa:try -w @myrentflow/api --",
+    "email:try": "npm run email:try -w @myrentflow/api --",
     "dev:web": "npm run dev --workspace @myrentflow/web",
     "demo:api": "npm run demo --workspace @myrentflow/api"
   },

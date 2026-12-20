@@ -1,6 +1,8 @@
 import { AppError } from '../../errors/app-error.js';
 import { mailer } from '../../lib/mailer.js';
 import { hashPassword } from '../../lib/password.js';
+import { sameAnswer } from '../../lib/same-answer.js';
+import { sendAfterwards } from '../account/account-owner.js';
 import { UserModel } from '../users/user.model.js';
 import { CODE_TTL_MINUTES, consumeCode, issueCode } from './auth-code.service.js';
 import { revokeAllSessions } from './session.service.js';
@@ -23,6 +25,7 @@ async function sendVerificationCode(to: string) {
   await mailer.send({
     to,
     subject: 'Confirm your MyRentFlow email',
+    code,
     text: `Your confirmation code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes.`,
   });
 }
@@ -66,9 +69,11 @@ export async function signup(input: SignupInput): Promise<void> {
 }
 
 export async function resendVerification(email: string): Promise<void> {
-  const user = await UserModel.findOne({ email });
-  if (!user || user.emailVerified) return;
-  await sendVerificationCode(email);
+  await sameAnswer(async () => {
+    const user = await UserModel.findOne({ email });
+    if (!user || user.emailVerified) return;
+    await sendVerificationCode(email);
+  });
 }
 
 export async function verifyEmail({ email, code }: VerifyEmailInput): Promise<void> {
@@ -82,14 +87,17 @@ export async function verifyEmail({ email, code }: VerifyEmailInput): Promise<vo
 }
 
 export async function forgotPassword(email: string): Promise<void> {
-  const user = await UserModel.findOne({ email, status: 'active' });
-  if (!user?.emailVerified) return;
+  await sameAnswer(async () => {
+    const user = await UserModel.findOne({ email, status: 'active' });
+    if (!user?.emailVerified) return;
 
-  const code = await issueCode(user._id, 'reset_password');
-  await mailer.send({
-    to: email,
-    subject: 'Reset your MyRentFlow password',
-    text: `Your password reset code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you did not ask for this, you can ignore this email.`,
+    const code = await issueCode(user._id, 'reset_password');
+    await mailer.send({
+      to: email,
+      subject: 'Reset your MyRentFlow password',
+      code,
+      text: `Your password reset code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you did not ask for this, you can ignore this email.`,
+    });
   });
 }
 
@@ -104,9 +112,9 @@ export async function resetPassword({ email, code, newPassword }: ResetPasswordI
   await user.save();
   await revokeAllSessions(user._id); // and every refresh token stops working
 
-  await mailer.send({
-    to: email,
-    subject: 'Your MyRentFlow password was changed',
-    text: 'Your password was just changed. If this was not you, reset it immediately and contact support.',
-  });
+  await sendAfterwards(
+    email,
+    'Your MyRentFlow password was changed',
+    'Your password was just changed. If this was not you, reset it immediately and contact support.',
+  );
 }

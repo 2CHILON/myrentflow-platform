@@ -4,12 +4,13 @@ export interface Email {
   to: string;
   subject: string;
   text: string;
+  /** The code that `text` contains, so the designed version can show it large. */
+  code?: string;
 }
 
 /**
- * Anything that can send an email. Auth code depends only on this interface, so
- * the console mailer used in development can be replaced by Amazon SES later
- * (aws-infra branch) without touching any auth logic.
+ * Anything that can send an email. The rest of the API depends only on this
+ * interface, so Gmail can be replaced by Amazon SES later without touching it.
  */
 export interface Mailer {
   send(email: Email): Promise<void>;
@@ -41,7 +42,7 @@ export const mailer: Mailer = {
   send: (email) => current.send(email),
 };
 
-/** Swap the active mailer (used by tests and, later, by the SES setup). */
+/** Swap the active mailer (used at startup, by the demo and by tests). */
 export function setMailer(next: Mailer): void {
   current = next;
 }

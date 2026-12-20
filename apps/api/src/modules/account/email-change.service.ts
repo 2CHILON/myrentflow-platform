@@ -30,6 +30,7 @@ export async function startEmailChange(userId: string, { email, password }: Chan
   await mailer.send({
     to: email,
     subject: 'Confirm your new MyRentFlow email',
+    code,
     text: `Your code to use this address for MyRentFlow is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you did not ask for this, you can ignore this email.`,
   });
 }

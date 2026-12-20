@@ -183,6 +183,8 @@ Per IP address, in a 15-minute window. Exceeding a limit returns **429 `TOO_MANY
 | signup, login, resend-code, password/forgot, starting an [email change or deletion](account.md) | 10 |
 | verify-email, mfa/verify, password/reset, confirming an email change or deletion | 20 |
 
-## Email in development
+## Sending emails
 
-Until Amazon SES is connected, emails are printed in the API console (`npm run dev:api`), so you can copy codes from there.
+Emails are sent through a Gmail account, or printed in the API console when none is connected ([how to connect one](../guides/local-setup.md#real-emails-through-gmail)).
+
+When Gmail does not accept an email that the answer depends on, such as a login code, the answer is **503** `EMAIL_NOT_SENT`. Two endpoints never say so, because it would reveal that the address has an account: `resend-code` and `password/forgot`. They always answer the same, after at least 3 seconds.

@@ -1,5 +1,6 @@
 import {
   useId,
+  useRef,
   useState,
   type InputHTMLAttributes,
   type ReactNode,
@@ -92,19 +93,53 @@ export function MoneyField(props: FieldProps) {
   return <Field type="number" inputMode="numeric" min={1} step={1} {...props} />;
 }
 
-/** The 6 digits from an email. Phones show a number pad and can fill the code in. */
+/**
+ * The 6 digits from an email. Phones show a number pad and can fill the code in.
+ * "Paste" finds the code in whatever was copied, even in the whole email.
+ */
 export function CodeField() {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState('');
+
+  async function paste() {
+    // Fails when the person does not let the browser read what they copied.
+    const copied = await navigator.clipboard.readText().catch(() => '');
+    const code = /\b\d{6}\b/.exec(copied)?.[0];
+    if (input.current && code) input.current.value = code;
+    setProblem(code ? '' : 'No code found. Copy it from the email first, or type it here.');
+    input.current?.focus();
+  }
+
   return (
-    <Field
-      label="6-digit code"
-      name="code"
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      pattern="\d{6}"
-      title="6 digits"
-      maxLength={6}
-      required
-    />
+    <div>
+      <label htmlFor={id} className="mb-1 block font-medium">
+        6-digit code
+      </label>
+      <div className="flex gap-2">
+        <input
+          ref={input}
+          id={id}
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="\d{6}"
+          title="6 digits"
+          maxLength={6}
+          required
+          className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base"
+        />
+        {/* Browsers only offer this on https pages and on localhost. */}
+        {'clipboard' in navigator && (
+          <Button variant="secondary" onClick={() => void paste()}>
+            Paste
+          </Button>
+        )}
+      </div>
+      <p role="status" className="mt-1 text-sm text-muted empty:hidden">
+        {problem}
+      </p>
+    </div>
   );
 }
 

@@ -14,18 +14,18 @@ flowchart TB
   subgraph AWS
     API[API<br/>Node.js + TypeScript + Express]
     S3[(S3<br/>house images, 3D models)]
-    SES[SES<br/>email codes, notifications]
     CW[CloudWatch<br/>logs and alarms]
   end
 
   DB[(MongoDB Atlas<br/>shared cluster)]
+  MAIL[Gmail<br/>email codes, notifications]
 
   WEB -- HTTPS + JWT --> API
   AND -- HTTPS + JWT --> API
   API --> DB
   API -- pre-signed URLs --> S3
   WEB -- upload / download via pre-signed URL --> S3
-  API --> SES
+  API --> MAIL
   API --> CW
 ```
 
@@ -38,7 +38,7 @@ flowchart TB
 | **Shared package** (`packages/shared`) | Roles, permissions, request/response types and validation schemas used by both API and web. |
 | **MongoDB Atlas** | Stores all application data in one shared database; every document is scoped to an organization (see [multi-tenancy](multi-tenancy.md)). |
 | **S3** | Stores images and 3D models. Files are uploaded and downloaded directly by the browser using short-lived pre-signed URLs issued by the API, so large files never pass through the API. |
-| **SES** | Sends email confirmation codes, MFA codes and notification emails. |
+| **Gmail** | Sends email confirmation codes, MFA codes and notification emails, up to 500 a day. Amazon SES replaces it once there is a domain to send from ([ADR-0008](adr/0008-send-email-through-gmail.md)). |
 | **CloudWatch** | Collects API logs; alarms on error spikes. |
 
 ## Request lifecycle
@@ -58,9 +58,9 @@ Every API request passes through the same pipeline, in this order:
 sequenceDiagram
   participant U as User
   participant API
-  participant SES
+  participant Gmail
   U->>API: POST /auth/login (email, password)
-  API->>SES: send 6-digit MFA code
+  API->>Gmail: send 6-digit MFA code
   API-->>U: 200 { mfaToken }
   U->>API: POST /auth/mfa (mfaToken, code)
   API-->>U: 200 { accessToken (15 min), refreshToken (cookie) }
