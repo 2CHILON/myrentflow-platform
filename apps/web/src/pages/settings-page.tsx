@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api/client';
 import type { EmailSettings } from '../api/types';
 import { Card, PageTitle } from '../components/card';
 import { Alert, ErrorMessage, Loading } from '../components/feedback';
 import { Field, Form } from '../components/form';
 import { useWorkspace } from '../session/workspace';
+import { ChangeEmail } from './change-email';
 
 const topics: { key: keyof EmailSettings; label: string; staffOnly?: boolean }[] = [
   { key: 'repairs', label: 'Repairs' },
@@ -20,7 +22,14 @@ export function SettingsPage() {
     <>
       <PageTitle>Profile and settings</PageTitle>
       <Profile />
+      <ChangeEmail />
       <EmailChoices />
+      <Link
+        to="/settings/delete-account"
+        className="inline-block py-2.5 text-bad underline underline-offset-4"
+      >
+        Delete my account
+      </Link>
     </>
   );
 }
@@ -57,12 +66,6 @@ function Profile() {
           maxLength={20}
           hint="Your M-Pesa number, e.g. 0712345678"
         />
-        <div>
-          <p className="font-medium">Email</p>
-          <p className="text-muted wrap-anywhere">
-            {user.email}. You log in with it, so it cannot be changed here yet.
-          </p>
-        </div>
         {saved && <Alert tone="good">Saved.</Alert>}
       </Form>
     </Card>
