@@ -15,7 +15,9 @@ type Status = 'checking' | 'offline' | 'signed-out' | 'signed-in';
 interface Session {
   status: Status;
   signedIn: () => void;
-  signOut: () => Promise<void>;
+  /** The message is shown on the login page. */
+  signOut: (message?: string) => Promise<void>;
+  message: string | null;
   retry: () => void;
 }
 
@@ -30,6 +32,7 @@ export function useSession() {
 /** Knows whether someone is signed in. At the start it asks the API, using the cookie. */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('checking');
+  const [message, setMessage] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const end = useCallback(() => {
@@ -53,12 +56,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Session>(
     () => ({
       status,
+      message,
       signedIn: () => {
         queryClient.clear();
+        setMessage(null);
         setStatus('signed-in');
       },
-      signOut: async () => {
+      signOut: async (text) => {
         await auth.logout();
+        setMessage(text ?? null);
         end();
       },
       retry: () => {
@@ -66,7 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         check();
       },
     }),
-    [status, end, check, queryClient],
+    [status, message, end, check, queryClient],
   );
   return <SessionContext value={value}>{children}</SessionContext>;
 }
