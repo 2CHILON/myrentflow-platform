@@ -35,7 +35,7 @@ Both come from `npm run build:lambda -w @myrentflow/api`, which packs the API in
 | `{ "jobs": ["billing"] }` | every 6 hours |
 | `{ "jobs": ["prepareDatabase"] }` | once after each new version, before anyone uses it |
 
-Every job can run twice, or at the same time as another copy, without doing anything twice. When a job fails, the call counts as failed: AWS tries again and an alarm can go off.
+Every job can run twice, or at the same time as another copy, without doing anything twice. When a job fails, the call counts as failed: AWS tries once more, and an [alarm](alarms.md) sends an email. The times are in [`infra/scheduler.tf`](../../infra/scheduler.tf).
 
 ## Settings
 
