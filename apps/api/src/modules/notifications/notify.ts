@@ -76,7 +76,8 @@ export function notifyTenant(
       TenancyModel.findById(record.tenancyId),
       OrganizationModel.findById(record.organizationId),
     ]);
-    const tenant = tenancy && (await UserModel.findById(tenancy.tenantUserId));
+    const tenant =
+      tenancy && (await UserModel.findOne({ _id: tenancy.tenantUserId, status: 'active' }));
     if (!tenant || !organization) return null;
     const { subject, paragraphs } = write(organization);
     return { to: [tenant], title: subject, body: paragraphs.join('\n\n') };
