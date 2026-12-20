@@ -6,6 +6,7 @@ import { isTenant } from './lib/format';
 import { ForgotPasswordPage } from './pages/auth/password-page';
 import { LoginPage } from './pages/auth/login-page';
 import { SignupPage, VerifyEmailPage } from './pages/auth/signup-page';
+import { CalendarPage } from './pages/calendar-page';
 import { ChooseWorkspacePage } from './pages/choose-workspace-page';
 import { HomePage } from './pages/home-page';
 import { BillsPage } from './pages/tenant/bills-page';
@@ -13,6 +14,7 @@ import { MovingOutPage } from './pages/tenant/moving-out-page';
 import { MyMetersPage } from './pages/tenant/my-meters-page';
 import { PayPage } from './pages/tenant/pay-page';
 import { MorePage } from './pages/more-page';
+import { NewNotePage, NotePage } from './pages/note-page';
 import { NotificationsPage } from './pages/notifications-page';
 import { PaymentPage } from './pages/payment-page';
 import { NewRepairPage, RepairPage, RepairsPage } from './pages/repairs-page';
@@ -112,6 +114,13 @@ function SignedIn() {
         <Route path="/repairs" element={<RepairsPage />} />
         <Route path="/repairs/new" element={<NewRepairPage />} />
         <Route path="/repairs/:repairId" element={<RepairPage />} />
+        {hasPermission(current.role, 'calendar:manage') && (
+          <>
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/calendar/new" element={<NewNotePage />} />
+            <Route path="/calendar/:noteId" element={<NotePage />} />
+          </>
+        )}
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
