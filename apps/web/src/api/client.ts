@@ -132,6 +132,17 @@ export const auth = {
     const result = await post<{ accessToken: string }>('/auth/mfa/verify', { mfaTicket, code });
     accessToken = result.accessToken;
   },
+  /** Step 1 of a new email: sends a code to it. */
+  changeEmail: (email: string, password: string) =>
+    api('/me/account/email', { method: 'POST', body: { email, password } }),
+  /** Step 2 ends every old session, so this device continues with the new one. */
+  async confirmEmail(email: string, code: string) {
+    const result = await api<{ accessToken: string }>('/me/account/email/confirm', {
+      method: 'POST',
+      body: { email, code },
+    });
+    accessToken = result.accessToken;
+  },
   async logout() {
     await post('/auth/logout');
     accessToken = null;
