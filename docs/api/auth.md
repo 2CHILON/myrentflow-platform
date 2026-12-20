@@ -149,7 +149,7 @@ An empty `memberships` list means the user has no home or workspace yet ("No hom
 { "name": "Amina Otieno", "phone": "0712345678" }
 ```
 
-Changes the signed-in person's own profile. A field left out stays as it is, and an empty `phone` removes the number. **200** `{ "user": { ... } }`. **400** for anything else, such as `email`: it is the login, so changing it needs a confirmation of the new address, which is not built yet.
+Changes the signed-in person's own profile. A field left out stays as it is, and an empty `phone` removes the number. **200** `{ "user": { ... } }`. **400** for anything else, such as `email`: it is the login, so a new one must be confirmed first. That, and deleting an account, is in [own account](account.md).
 
 Receipts and records keep the name of the staff member as it was when they were made.
 
@@ -172,6 +172,7 @@ Routes that touch organization data act under one membership. Send its id from `
 | Attempts | 5 wrong tries, then the code is destroyed |
 | Storage | SHA-256 hash only, bound to the user and purpose |
 | Reuse | single use; issuing a new code cancels the previous one |
+| New email | the code also only works for the address it was sent to |
 
 ## Rate limits
 
@@ -179,8 +180,8 @@ Per IP address, in a 15-minute window. Exceeding a limit returns **429 `TOO_MANY
 
 | Endpoints | Limit |
 | --- | --- |
-| signup, login, resend-code, password/forgot | 10 |
-| verify-email, mfa/verify, password/reset | 20 |
+| signup, login, resend-code, password/forgot, starting an [email change or deletion](account.md) | 10 |
+| verify-email, mfa/verify, password/reset, confirming an email change or deletion | 20 |
 
 ## Email in development
 
