@@ -9,7 +9,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | `architecture/adr/` | Architecture Decision Records | Ongoing |
 | `api/` | Endpoint reference: [auth](api/auth.md), [own account](api/account.md), [properties](api/properties.md), [invitations and tenancies](api/invitations.md), [staff](api/staff.md), [stats](api/stats.md), [billing](api/billing.md), [payments](api/payments.md), [payment accounts](api/payment-accounts.md), [meters](api/meters.md), [repairs](api/repairs.md), [moving out](api/move-outs.md), [notifications](api/notifications.md), [calendar](api/calendar.md), [reports](api/reports.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
-| `deployment/` | [The API on Lambda](deployment/lambda.md); AWS setup and cost budget to follow | Started |
+| `deployment/` | [Terraform](deployment/terraform.md), [the API on Lambda](deployment/lambda.md); cost budget to follow | Started |
 | `assets/` | Diagrams and screenshots | Collected as we go |
 
 Diagrams are written in [Mermaid](https://mermaid.js.org/), a text format that GitHub renders as images, so they live in git and are reviewed like code.
@@ -29,3 +29,4 @@ An ADR is a short note that records one significant decision: the context, the o
 | [0007](architecture/adr/0007-web-app-libraries.md) | Web app libraries (React Router, TanStack Query) | Accepted |
 | [0008](architecture/adr/0008-send-email-through-gmail.md) | Send email through Gmail until there is a domain | Accepted |
 | [0009](architecture/adr/0009-run-the-api-on-lambda.md) | Run the API on AWS Lambda behind CloudFront | Accepted |
+| [0010](architecture/adr/0010-describe-aws-with-terraform.md) | Describe the AWS services with Terraform | Accepted |
