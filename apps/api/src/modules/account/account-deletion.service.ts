@@ -95,6 +95,7 @@ export async function startDeletion(userId: string, password: string) {
   await mailer.send({
     to: user.email,
     subject: 'Confirm that you want to delete your MyRentFlow account',
+    code,
     text: `Your code to delete your account for good is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you did not ask for this, change your password now.`,
   });
 }
