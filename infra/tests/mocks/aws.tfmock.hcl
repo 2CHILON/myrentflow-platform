@@ -5,3 +5,9 @@ mock_resource "aws_iam_role" {
     arn = "arn:aws:iam::123456789012:role/pretended"
   }
 }
+
+mock_resource "aws_cloudfront_function" {
+  defaults = {
+    arn = "arn:aws:cloudfront::123456789012:function/pretended"
+  }
+}
