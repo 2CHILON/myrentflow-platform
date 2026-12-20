@@ -37,7 +37,7 @@ const defaults = () => ({
   },
   'GET /me/home': {
     tenancy: { status: 'active', startDate: '2024-06-01', moveOutDate: null, vacatedAt: null },
-    property: { name: 'Palm Court', location: { city: 'Mombasa' }, noticeDays: 30 },
+    property: { name: 'Palm Court', location: { city: 'Mombasa' }, noticeDays: 30, rentDueDay: 5 },
     unit: { doorNumber: '101' },
   },
   'GET /me/bills': { owed: 9000, overdue: 0, credit: 0, awaitingConfirmation: 0, charges: [] },
