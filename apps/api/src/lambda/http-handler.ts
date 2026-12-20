@@ -23,11 +23,10 @@ function answer(statusCode: number, code: string, message: string) {
 /**
  * The address of the visitor. CloudFront stands in between, so the address that
  * Lambda sees is CloudFront's, and everyone would share one login limit.
- * CloudFront writes this header itself ("203.0.113.7:46532").
+ * Our function in CloudFront writes this header (infra/viewer-request.js).
  */
 function visitorIp(event: APIGatewayProxyEventV2): string {
-  const viewer = event.headers['cloudfront-viewer-address'];
-  return viewer?.replace(/:\d+$/, '') || event.requestContext.http.sourceIp;
+  return event.headers['x-viewer-ip'] || event.requestContext.http.sourceIp;
 }
 
 /** The same request, as if the visitor had called us directly. */
