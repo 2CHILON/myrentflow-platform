@@ -57,7 +57,8 @@ export interface Tenancy {
   moveOutDate: string | null;
   vacatedAt: string | null;
   doorNumber: string | null;
-  tenant: { name: string; email: string; phone: string | null } | null;
+  /** Without an email if they deleted their account. */
+  tenant: { name: string; email: string | null; phone: string | null } | null;
 }
 
 export interface Property {
@@ -250,6 +251,12 @@ export interface NotificationPage {
   unread: number;
   notifications: Notification[];
   next: string | null;
+}
+
+/** Why an account cannot be deleted yet. */
+export interface DeletionBlocker {
+  reason: 'lives_there' | 'deposit' | 'only_manager';
+  message: string;
 }
 
 export type EmailSettings = Record<
