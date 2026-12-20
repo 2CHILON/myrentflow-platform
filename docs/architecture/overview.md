@@ -12,7 +12,8 @@ flowchart TB
   end
 
   subgraph AWS
-    API[API<br/>Node.js + TypeScript + Express]
+    CF[CloudFront<br/>one https address]
+    API[API on Lambda<br/>Node.js + TypeScript + Express]
     S3[(S3<br/>house images, 3D models)]
     CW[CloudWatch<br/>logs and alarms]
   end
@@ -20,8 +21,9 @@ flowchart TB
   DB[(MongoDB Atlas<br/>shared cluster)]
   MAIL[Gmail<br/>email codes, notifications]
 
-  WEB -- HTTPS + JWT --> API
-  AND -- HTTPS + JWT --> API
+  WEB -- HTTPS + JWT --> CF
+  AND -- HTTPS + JWT --> CF
+  CF -- /api --> API
   API --> DB
   API -- pre-signed URLs --> S3
   WEB -- upload / download via pre-signed URL --> S3
@@ -97,4 +99,4 @@ MyRentFlow does not send refunds itself. The landlord pays from their own M-Pesa
 
 ## Hosting
 
-The hosting choice (AWS Lambda or ECS Fargate) is deferred to the `aws-infra` branch and will be recorded as an ADR, with the cost estimate in `docs/deployment/cost-budget.md`.
+The API runs on AWS Lambda behind CloudFront ([ADR-0009](adr/0009-run-the-api-on-lambda.md), [how it works](../deployment/lambda.md)). The cost estimate follows in `docs/deployment/cost-budget.md`.
