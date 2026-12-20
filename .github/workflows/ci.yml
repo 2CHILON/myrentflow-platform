@@ -55,6 +55,7 @@ jobs:
         with:
           terraform_version: 1.17.3
       - run: terraform fmt -check -recursive
-      - run: terraform init -input=false -lockfile=readonly
+      # Without the backend: the state is on AWS, and these checks do not need it.
+      - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
       - run: terraform test
