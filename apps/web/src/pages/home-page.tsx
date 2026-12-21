@@ -4,6 +4,7 @@ import type { Bills, MyHome } from '../api/types';
 import { ButtonLink } from '../components/button';
 import { Card, Figure, PageTitle } from '../components/card';
 import { Alert, ErrorMessage, Loading } from '../components/feedback';
+import { Photos } from '../components/photos';
 import { formatDay, formatMoney, isTenant } from '../lib/format';
 import { useWorkspace, useWorkspaceQuery } from '../session/workspace';
 import { Invitations } from './invitations';
@@ -29,7 +30,7 @@ function TenantHome() {
   if (home.isPending) return <Loading />;
   if (home.isError) return <ErrorMessage error={home.error} retry={() => void home.refetch()} />;
 
-  const { tenancy, property, unit } = home.data;
+  const { tenancy, property, unit, images } = home.data;
   const place = `${property.name ?? 'your home'}, ${unit.doorNumber ?? ''}`;
   return (
     <>
@@ -56,6 +57,11 @@ function TenantHome() {
           </p>
         )}
         <p className="text-muted">Tenant since {formatDay(tenancy.startDate)}</p>
+        {images.length > 0 && (
+          <div className="mt-4">
+            <Photos photos={images} />
+          </div>
+        )}
       </Card>
       {bills.isError && <ErrorMessage error={bills.error} retry={() => void bills.refetch()} />}
       {bills.data && bills.data.overdue > 0 && (
