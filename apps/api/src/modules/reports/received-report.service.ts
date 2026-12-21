@@ -36,6 +36,8 @@ function summarize(payments: PaymentDocument[]) {
     water: total('water'),
     electricity: total('electricity'),
     garbage: total('garbage'),
+    /** One-off fees paid with a first payment, such as a key fee. */
+    fees: total('fees'),
     /** Not used for a bill yet, or paid back when the tenant left. */
     paidAhead: add(
       payments,
