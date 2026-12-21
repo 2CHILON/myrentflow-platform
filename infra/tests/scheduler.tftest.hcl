@@ -13,7 +13,7 @@ run "every_job_is_scheduled" {
   assert {
     condition = toset(flatten([
       for s in aws_scheduler_schedule.jobs : jsondecode(s.target[0].input).jobs
-    ])) == toset(["payments", "calendar", "moveOuts", "billing"])
+    ])) == toset(["payments", "calendar", "moveOuts", "billing", "backup"])
     error_message = "A job without a schedule never runs on AWS."
   }
 
