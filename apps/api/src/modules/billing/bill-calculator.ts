@@ -12,20 +12,29 @@ export interface BillableTenancy {
   billedThrough?: string | null | undefined;
   /** The agreed last day, if notice was given. */
   moveOutDate?: Date | null | undefined;
-  terms: { rentAmount: number; depositAmount: number; serviceCharge: number };
+  terms: {
+    rentAmount: number;
+    depositAmount: number;
+    serviceCharge: number;
+    /** The tenant's own due day; older tenancies follow the property's. */
+    rentDueDay?: number | null | undefined;
+    fees?: { label: string; amount: number }[] | null | undefined;
+  };
 }
 
-/** What the property decides: when bills are due, and the monthly garbage fee. */
+/** What the property decides: the due day of older tenancies, and the monthly garbage fee. */
 export interface BillingRules {
   rentDueDay: number;
   garbageFee: number;
 }
 
 export interface Bill {
-  type: 'deposit' | 'rent' | 'service' | 'garbage';
+  type: 'deposit' | 'rent' | 'service' | 'garbage' | 'fees';
   period: string; // e.g. "2027-01"
   amount: number;
   dueDate: Date;
+  /** One-off fees only: what the amount is made of. */
+  items?: { label: string; amount: number }[];
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -48,17 +57,18 @@ function nextPeriod(period: string): string {
   return toPeriod(date);
 }
 
-/** Share of the month still to come on `start`, counting that day: 20 Jan → 12/31. */
-function shareOfMonth(start: Date): number {
-  const days = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
-  return (days - start.getUTCDate() + 1) / days;
-}
+/** Whether the tenant moves in now, rather than already living there before joining. */
+export const movesIn = (tenancy: Pick<BillableTenancy, 'startDate' | 'createdAt'>) =>
+  toPeriod(tenancy.startDate) >= toPeriod(startOfDay(tenancy.createdAt));
 
 /**
  * The bills still missing, up to and including the current month.
  *
- * - The first month is billed on acceptance, even for a move-in next month,
- *   with the deposit and only the days left in that month.
+ * - Each tenant pays on their own day of the month, by default the day they
+ *   moved in: moving in on 20 January, rent is due on the 20th.
+ * - The first month is billed on acceptance, even for a move-in next month:
+ *   the deposit, a full month's rent and charges, and any one-off fees, all
+ *   due on the move-in day.
  * - Someone who already lived there before joining MyRentFlow starts with a
  *   full current month: no old rent and no second deposit.
  * - The month of the move-out is the last one, billed in full. This holds even
@@ -67,7 +77,7 @@ function shareOfMonth(start: Date): number {
 export function missingBills(tenancy: BillableTenancy, rules: BillingRules, now: Date) {
   const { startDate, createdAt, billedThrough, moveOutDate, terms } = tenancy;
   const joined = startOfDay(createdAt);
-  const movingIn = toPeriod(startDate) >= toPeriod(joined);
+  const movingIn = movesIn(tenancy);
   const firstPeriod = toPeriod(movingIn ? startDate : joined);
 
   const current = toPeriod(now);
@@ -79,8 +89,7 @@ export function missingBills(tenancy: BillableTenancy, rules: BillingRules, now:
 
   while (period <= last || through === null) {
     const isFirst = period === firstPeriod;
-    const share = isFirst && movingIn ? shareOfMonth(startDate) : 1;
-    let dueDate = dayIn(period, rules.rentDueDay);
+    let dueDate = dayIn(period, terms.rentDueDay ?? rules.rentDueDay);
     // Never ask for money before the person joined or moves in.
     if (isFirst) dueDate = movingIn ? later(startOfDay(startDate), joined) : later(dueDate, joined);
 
@@ -88,13 +97,35 @@ export function missingBills(tenancy: BillableTenancy, rules: BillingRules, now:
       bills.push({ type: 'deposit', period, amount: terms.depositAmount, dueDate });
     }
     bills.push(
-      { type: 'rent', period, amount: Math.round(terms.rentAmount * share), dueDate },
-      { type: 'service', period, amount: Math.round(terms.serviceCharge * share), dueDate },
-      { type: 'garbage', period, amount: Math.round(rules.garbageFee * share), dueDate },
+      { type: 'rent', period, amount: terms.rentAmount, dueDate },
+      { type: 'service', period, amount: terms.serviceCharge, dueDate },
+      { type: 'garbage', period, amount: rules.garbageFee, dueDate },
     );
+    const fees = terms.fees ?? [];
+    if (isFirst && fees.length > 0) {
+      const items = fees.map(({ label, amount }) => ({ label, amount }));
+      const amount = items.reduce((sum, item) => sum + item.amount, 0);
+      bills.push({ type: 'fees', period, amount, dueDate, items });
+    }
     through = period;
     period = nextPeriod(period);
   }
 
   return { bills: bills.filter((bill) => bill.amount > 0), billedThrough: through };
+}
+
+/** The lines of the first payment that accepting would create, for showing before Accept. */
+export function firstPaymentPreview(
+  startDate: Date,
+  terms: BillableTenancy['terms'],
+  rules: BillingRules,
+  now: Date,
+) {
+  const { bills } = missingBills({ startDate, createdAt: now, terms }, rules, now);
+  const first = bills.filter((bill) => bill.period === bills[0]?.period);
+  return {
+    dueDate: first[0]?.dueDate ?? startDate,
+    lines: first.map(({ type, amount, items }) => ({ type, amount, items: items ?? null })),
+    total: first.reduce((sum, bill) => sum + bill.amount, 0),
+  };
 }
