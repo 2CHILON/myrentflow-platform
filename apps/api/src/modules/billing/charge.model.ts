@@ -9,6 +9,7 @@ export const CHARGE_TYPES = [
   'water',
   'electricity',
   'garbage',
+  'fees',
 ] as const;
 
 /**
@@ -26,6 +27,13 @@ const chargeSchema = new Schema(
     amount: money,
     amountPaid: { ...money, default: 0 },
     dueDate: { type: Date, required: true },
+    /** One-off fees: what the amount is made of. */
+    items: {
+      type: [
+        new Schema({ label: { type: String, required: true }, amount: money }, { _id: false }),
+      ],
+      default: undefined,
+    },
     /** Water and electricity: how the amount was worked out. */
     meter: {
       type: new Schema(
@@ -76,5 +84,6 @@ export function toChargeView(charge: ChargeDocument) {
     dueDate: charge.dueDate,
     overdue: isOverdue(charge),
     meter: charge.meter ?? null,
+    items: charge.items ?? null,
   };
 }
