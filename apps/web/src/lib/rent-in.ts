@@ -21,6 +21,7 @@ export function addUp(list: ReceivedFigures[]): ReceivedFigures {
     water: total('water'),
     electricity: total('electricity'),
     garbage: total('garbage'),
+    fees: total('fees'),
     paidAhead: total('paidAhead'),
     deposits: total('deposits'),
     outstanding: total('outstanding'),
@@ -36,7 +37,9 @@ export interface Line {
 
 /** The lines below a property or the grand total, from what came in to what is left. */
 export function linesFor(figures: ReceivedFigures, parts: ReadonlySet<Part>): Line[] {
-  const { received, rent, paidAhead, deposits, outstanding, repairs } = figures;
+  const { received, paidAhead, deposits, outstanding, repairs } = figures;
+  // One-off fees are the landlord's income too, so they stay with the rent.
+  const rent = figures.rent + figures.fees;
   const lines: Line[] = [{ label: 'Received', value: formatMoney(received), strong: true }];
   const subtract = (label: string, amount: number) => {
     if (amount > 0) lines.push({ label: `Less ${label}`, value: `− ${formatMoney(amount)}` });
@@ -48,7 +51,8 @@ export function linesFor(figures: ReceivedFigures, parts: ReadonlySet<Part>): Li
     subtract('electricity', figures.electricity);
     subtract('garbage', figures.garbage);
     subtract('money paid ahead, not used for a bill yet', paidAhead);
-    lines.push({ label: 'Rent only', value: formatMoney(rent), strong: true });
+    const label = figures.fees > 0 ? 'Rent and one-off fees' : 'Rent only';
+    lines.push({ label, value: formatMoney(rent), strong: true });
   }
   if (parts.has('repairs')) {
     const left = (parts.has('services') ? rent : received) - repairs;
