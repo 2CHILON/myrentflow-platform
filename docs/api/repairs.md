@@ -43,7 +43,7 @@ A tenant's repair is always for their own home. Staff add `unitId`, or only `pro
 }
 ```
 
-`costs` is sent to **staff only**, never to tenants. Comments are read by everyone involved, so staff should not write costs there. Uploading `images` to Amazon S3 is added in the `aws-infra` branch.
+`costs` is sent to **staff only**, never to tenants. Comments are read by everyone involved, so staff should not write costs there. See [photos](#photos).
 
 ## Steps
 
@@ -87,3 +87,15 @@ A deleted repair is hidden from everyone, but its cost stays in the [repair cost
 | --- | --- |
 | New repair, new comment, approved, closed | the tenant, caretakers, landlords and property managers |
 | Approval needed | landlords and property managers |
+
+## Photos
+
+A repair has up to 4 photos, added by staff and by the tenant who reported it, until the repair is closed. Everyone who sees the repair sees its photos. `mayAddPhotos` in every repair says whether the person asking may add one.
+
+| Endpoint | Body | Answer |
+| --- | --- | --- |
+| `POST /repairs/:id/photos/uploads` | | **201** `{ uploadId, url, fields }`; **403** for others; **409** when closed or full |
+| `POST /repairs/:id/photos` | `{ uploadId, caption? }` | **201** `{ photo }` |
+| `DELETE /repairs/:id/photos/:photoId` | | **204**; only staff and whoever added the photo |
+
+How uploads work: [photos](../deployment/photos.md).
