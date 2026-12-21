@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { currentScope, requirePermission } from '../../middleware/authorize.js';
+import { messageLimiter } from '../../middleware/rate-limit.js';
 import { pathParam, validateBody } from '../../middleware/validate.js';
+import { keepPhotoSchema } from '../photos/photos.js';
 import {
   createPropertySchema,
   createUnitSchema,
@@ -24,18 +26,21 @@ propertyRouter.post(
   validateBody(createPropertySchema),
   async (req, res) => {
     const { property, unitCount } = await service.createProperty(currentScope(req), req.body);
-    res.status(201).json({ property: service.toPropertyView(property), unitCount });
+    res.status(201).json({ property: await service.toPropertyView(property), unitCount });
   },
 );
 
 propertyRouter.get('/', requirePermission('property:read'), async (req, res) => {
   const list = await service.listProperties(currentScope(req));
-  res.json({ properties: list.map(service.toPropertyView) });
+  const userId = currentScope(req).userId;
+  res.json({
+    properties: await Promise.all(list.map((one) => service.toPropertyView(one, userId))),
+  });
 });
 
 propertyRouter.get('/:propertyId', requirePermission('property:read'), async (req, res) => {
   const property = await service.getProperty(currentScope(req), pathParam(req, 'propertyId'));
-  res.json({ property: service.toPropertyView(property) });
+  res.json({ property: await service.toPropertyView(property) });
 });
 
 propertyRouter.patch(
@@ -48,7 +53,7 @@ propertyRouter.patch(
       pathParam(req, 'propertyId'),
       req.body,
     );
-    res.json({ property: service.toPropertyView(property) });
+    res.json({ property: await service.toPropertyView(property) });
   },
 );
 
@@ -63,6 +68,38 @@ propertyRouter.post(
   async (req, res) => {
     const unit = await service.addUnit(currentScope(req), pathParam(req, 'propertyId'), req.body);
     res.status(201).json({ unit });
+  },
+);
+
+// Photos: first ask for an upload, then send the photo to S3, then keep it.
+propertyRouter.post(
+  '/:propertyId/photos/uploads',
+  messageLimiter,
+  requirePermission('property:upload_media'),
+  async (req, res) => {
+    const id = pathParam(req, 'propertyId');
+    res.status(201).json(await service.startPropertyUpload(currentScope(req), id));
+  },
+);
+
+propertyRouter.post(
+  '/:propertyId/photos',
+  requirePermission('property:upload_media'),
+  validateBody(keepPhotoSchema),
+  async (req, res) => {
+    const id = pathParam(req, 'propertyId');
+    const photo = await service.keepPropertyPhoto(currentScope(req), id, req.body);
+    res.status(201).json({ photo });
+  },
+);
+
+propertyRouter.delete(
+  '/:propertyId/photos/:photoId',
+  requirePermission('property:upload_media'),
+  async (req, res) => {
+    const [id, photoId] = [pathParam(req, 'propertyId'), pathParam(req, 'photoId')];
+    await service.deletePropertyPhoto(currentScope(req), id, photoId);
+    res.status(204).end();
   },
 );
 
