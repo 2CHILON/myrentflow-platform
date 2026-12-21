@@ -3,17 +3,19 @@
 
 locals {
   schedules = {
-    every-minute  = { rate = "rate(1 minute)", jobs = ["payments", "calendar"] }
-    every-hour    = { rate = "rate(1 hour)", jobs = ["moveOuts"] }
-    every-6-hours = { rate = "rate(6 hours)", jobs = ["billing"] }
+    every-minute  = { when = "rate(1 minute)", jobs = ["payments", "calendar"] }
+    every-hour    = { when = "rate(1 hour)", jobs = ["moveOuts"] }
+    every-6-hours = { when = "rate(6 hours)", jobs = ["billing"] }
+    every-night   = { when = "cron(0 2 * * ? *)", jobs = ["backup"] } # at 2:00
   }
 }
 
 resource "aws_scheduler_schedule" "jobs" {
   for_each = local.schedules
 
-  name                = "myrentflow-${each.key}"
-  schedule_expression = each.value.rate
+  name                         = "myrentflow-${each.key}"
+  schedule_expression          = each.value.when
+  schedule_expression_timezone = "Africa/Nairobi"
 
   flexible_time_window {
     mode = "OFF" # on time, not "some time around it"
