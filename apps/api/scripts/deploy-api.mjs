@@ -34,6 +34,13 @@ const temporary = mkdtempSync(join(tmpdir(), 'myrentflow-'));
 const zip = join(temporary, 'api.zip');
 writeFileSync(zip, zipSync(files, { level: 9 }));
 
+// Every AWS call below needs a permission of the role "myrentflow-github-deploy"
+// in infra/github.tf. When a call changes, check that list; when it is missing
+// there, the deploy stops halfway on GitHub (docs/operations/postmortems).
+//   update-function-code       lambda:UpdateFunctionCode
+//   wait function-updated      lambda:GetFunctionConfiguration
+//                              (not "function-updated-v2": that one needs lambda:GetFunction)
+//   invoke                     lambda:InvokeFunction
 try {
   for (const name of ['myrentflow-api', 'myrentflow-jobs']) {
     console.log(`Updating ${name}…`);
