@@ -13,6 +13,8 @@ locals {
 }
 
 # Run "npm run build:lambda" first: it makes the folder that is zipped here.
+# Terraform uploads it only when it creates a function. New code after that comes
+# from GitHub, or from "npm run deploy:api": see docs/deployment/github.md.
 data "archive_file" "api" {
   type             = "zip"
   source_dir       = "${path.module}/../apps/api/dist/lambda"
@@ -46,6 +48,12 @@ resource "aws_lambda_function" "this" {
 
   # Otherwise Lambda would make a log group itself, one that keeps logs forever.
   depends_on = [aws_cloudwatch_log_group.lambda]
+
+  # Otherwise an older copy of the code on someone's computer could replace the
+  # newer one that GitHub put online.
+  lifecycle {
+    ignore_changes = [filename, source_code_hash]
+  }
 }
 
 resource "aws_cloudwatch_log_group" "lambda" {

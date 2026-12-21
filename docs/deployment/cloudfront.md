@@ -25,7 +25,7 @@ Nobody. The bucket only accepts this CloudFront address, and the API only accept
 
 ## Put a new version of the web app online
 
-From the repository root, after `aws login --profile myrentflow`:
+GitHub does this after every merge into `main` ([automatic updates](github.md)). By hand, from the repository root, after `aws login --profile myrentflow`:
 
 ```bash
 npm run deploy:web

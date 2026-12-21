@@ -128,7 +128,8 @@ Run these from the repository root:
 | `npm run mpesa:try -- 0712345678` | Send a test M-Pesa prompt through the sandbox |
 | `npm run email:try -- you@example.com` | Send a test email through Gmail |
 | `npm run build:lambda` | Pack the API for AWS Lambda |
-| `npm run deploy:web` | Build the web app and put it online |
+| `npm run deploy:api` | Put the API online (GitHub does this after every merge) |
+| `npm run deploy:web` | Build the web app and put it online (GitHub does this too) |
 | `npm run backup:restore` | Try the newest backup in a throw-away database |
 | `npm run lambda:try` | Pack the API and run it the way AWS Lambda does |
 | `npm run lint` | Check code for common mistakes (ESLint) |

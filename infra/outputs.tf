@@ -15,6 +15,11 @@ output "photo_bucket" {
   value       = aws_s3_bucket.photos.bucket
 }
 
+output "deploy_role" {
+  description = "For GitHub: the role that puts new code online."
+  value       = aws_iam_role.deploy.arn
+}
+
 output "state_bucket" {
   description = "The name of the bucket for Terraform's state."
   value       = aws_s3_bucket.state.bucket
