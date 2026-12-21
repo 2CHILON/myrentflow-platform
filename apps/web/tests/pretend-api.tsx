@@ -39,6 +39,7 @@ const defaults = () => ({
     tenancy: { status: 'active', startDate: '2024-06-01', moveOutDate: null, vacatedAt: null },
     property: { name: 'Palm Court', location: { city: 'Mombasa' }, noticeDays: 30, rentDueDay: 5 },
     unit: { doorNumber: '101' },
+    images: [],
   },
   'GET /me/bills': { owed: 9000, overdue: 0, credit: 0, awaitingConfirmation: 0, charges: [] },
   'GET /payments': { payments: [] },
@@ -52,8 +53,10 @@ beforeEach(() => {
   Object.assign(routes, defaults());
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const key = `${init.method} ${new URL(url).pathname}`;
-    const headers = init.headers as Record<string, string>;
-    const sent = init.body ? (JSON.parse(init.body as string) as unknown) : undefined;
+    const headers = (init.headers ?? {}) as Record<string, string>; // none for the photo bucket
+    // Photos are sent as a form, everything else as JSON.
+    const sent =
+      typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : (init.body ?? undefined);
     requests.push({ key, membership: headers['X-Membership-Id'], body: sent });
     const body = routes[key];
     if (body instanceof Response) return body.clone();
