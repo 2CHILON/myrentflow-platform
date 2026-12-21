@@ -1,6 +1,5 @@
 import { model, Schema, Types, type HydratedDocument, type InferSchemaType } from 'mongoose';
-
-const money = { type: Number, required: true, min: 0, validate: Number.isInteger };
+import { termsSchema } from './terms.js';
 
 /** `vacated` lasts while the deposit is being settled; `closed` is the end. */
 export const TENANCY_STATUSES = ['active', 'notice_given', 'vacated', 'closed'] as const;
@@ -24,13 +23,7 @@ const tenancySchema = new Schema(
     moveOutDate: { type: Date },
     /** When the tenant actually moved out; empty while they live there. */
     vacatedAt: { type: Date },
-    terms: {
-      type: new Schema(
-        { rentAmount: money, depositAmount: money, serviceCharge: money },
-        { _id: false },
-      ),
-      required: true,
-    },
+    terms: { type: termsSchema, required: true },
     /** Last month billed, e.g. "2027-01"; kept by the billing module. */
     billedThrough: { type: String },
     /** Goes up whenever bills are settled, so that happens one at a time. */
