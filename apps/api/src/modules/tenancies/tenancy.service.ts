@@ -4,6 +4,7 @@ import { scopedRepository } from '../access/scoped-repository.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { UserModel } from '../users/user.model.js';
+import { photoViews } from '../photos/photos.js';
 import { TenancyModel, type TenancyDocument } from './tenancy.model.js';
 import type { UpdateTermsInput } from './tenancy.schemas.js';
 
@@ -71,10 +72,7 @@ export async function getMyHome(scope: Scope) {
       rentDueDay: property?.rentDueDay ?? null,
     },
     unit: { doorNumber: unit?.doorNumber ?? null, floor: unit?.floor ?? null },
-    images:
-      scope.role === 'tenant'
-        ? (property?.images ?? []).map(({ key, caption }) => ({ key, caption: caption ?? null }))
-        : [],
+    images: scope.role === 'tenant' ? await photoViews(property?.images ?? [], scope.userId) : [],
   };
 }
 
