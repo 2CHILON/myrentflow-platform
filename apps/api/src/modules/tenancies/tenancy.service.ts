@@ -1,10 +1,12 @@
 import { AppError } from '../../errors/app-error.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
+import { getFirstPayment } from '../billing/billing.service.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { UserModel } from '../users/user.model.js';
 import { photoViews } from '../photos/photos.js';
+import { dueDayOf } from './terms.js';
 import { TenancyModel, type TenancyDocument } from './tenancy.model.js';
 import type { UpdateTermsInput } from './tenancy.schemas.js';
 
@@ -69,8 +71,11 @@ export async function getMyHome(scope: Scope) {
       name: property?.name ?? null,
       location: property?.location ?? null,
       noticeDays: property?.noticeDays ?? null,
-      rentDueDay: property?.rentDueDay ?? null,
     },
+    /** This tenant's own day of the month. */
+    rentDueDay: property ? dueDayOf(tenancy.terms, property) : null,
+    /** Deposit, first month and one-off fees, until they are paid. */
+    firstPayment: await getFirstPayment(tenancy),
     unit: { doorNumber: unit?.doorNumber ?? null, floor: unit?.floor ?? null },
     images: scope.role === 'tenant' ? await photoViews(property?.images ?? [], scope.userId) : [],
   };
