@@ -1,4 +1,4 @@
-import { hasPermission } from '@myrentflow/shared';
+import { hasPermission, PHOTO_LIMITS } from '@myrentflow/shared';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../../api/client';
@@ -9,6 +9,7 @@ import { Card, PageTitle } from '../../components/card';
 import { Details } from '../../components/details';
 import { Alert, ErrorMessage, Loading } from '../../components/feedback';
 import { Form } from '../../components/form';
+import { Photos } from '../../components/photos';
 import { Reveal } from '../../components/reveal';
 import { LinkRow, Rows } from '../../components/rows';
 import { useProperties, useUnits } from '../../components/who';
@@ -85,6 +86,7 @@ export function PropertyPage() {
         <Building key={property.id} units={units.data.units} />
       )}
       <UnitsByFloor units={units.data.units} />
+      <PropertyPhotos property={property} />
       <Card title="Prices and rules">
         <Details
           rows={[
@@ -101,6 +103,29 @@ export function PropertyPage() {
         {hasPermission(current.role, 'property:manage') && <EditProperty property={property} />}
       </Card>
     </>
+  );
+}
+
+function PropertyPhotos({ property }: { property: Property }) {
+  const { current } = useWorkspace();
+  const reload = useReload();
+  const mayChange = current !== null && hasPermission(current.role, 'property:upload_media');
+  if (!mayChange && property.images.length === 0) return null;
+  return (
+    <Card title="Photos">
+      {property.images.length === 0 && (
+        <p className="mb-3 text-muted">Photos help tenants see their home. Tenants see them too.</p>
+      )}
+      <Photos
+        photos={property.images}
+        {...(mayChange && {
+          place: `/properties/${property.id}`,
+          limit: PHOTO_LIMITS.property,
+          mayDelete: () => true,
+        })}
+        onChange={reload}
+      />
+    </Card>
   );
 }
 
