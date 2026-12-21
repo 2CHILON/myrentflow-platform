@@ -7,6 +7,7 @@ AWS sends an email when something fails, and another one when it is fine again. 
 | `myrentflow-api-errors` | a request failed on our side: a crash, a database that does not answer, an email that Gmail refused, or a payment confirmation that does not fit |
 | `myrentflow-jobs-errors` | bills, payment checks, reminders, move-outs or the nightly backup failed |
 | `myrentflow-jobs-silent` | no job has run for 15 minutes |
+| `myrentflow-api-slow` | the slowest 1 in 100 requests took more than 3 seconds for 15 minutes ([monitoring](../operations/monitoring.md)) |
 
 A mistake by a visitor, such as a wrong password, is not an error and sends nothing.
 
