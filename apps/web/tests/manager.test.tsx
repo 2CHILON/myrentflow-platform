@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { today } from '../src/lib/format';
 import { caretaker, open, requests, routes, user } from './pretend-api';
 
 const as = (role: string) => {
@@ -148,7 +147,7 @@ describe('one unit', () => {
 });
 
 describe('invitations', () => {
-  it('invites a tenant to an empty unit, with the amounts of that unit', async () => {
+  it('invites a tenant to an empty unit, with the amounts of that unit, a due day and fees', async () => {
     routes['POST /invitations/tenants'] = { invitation: {} };
     routes['GET /invitations'] = { invitations: [] };
     open('/properties/h1/units/u102');
@@ -157,6 +156,12 @@ describe('invitations', () => {
     expect(screen.queryByRole('option', { name: '101' })).toBeNull(); // someone lives there
     await fill('Their email', 'new@demo.test');
     await fill('Rent per month', '11000');
+    await fill('First day', '2027-01-30');
+    expect((screen.getByLabelText('Rent due on day') as HTMLInputElement).value).toBe('28');
+    await fill('Rent due on day', '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a fee' }));
+    await fill('Fee 1', 'Key fee');
+    await fill('Amount', '1000');
     await press('Send invitation');
 
     expect(await screen.findByText('Invitation sent to new@demo.test.')).toBeTruthy();
@@ -164,10 +169,12 @@ describe('invitations', () => {
       {
         email: 'new@demo.test',
         unitId: 'u102',
-        startDate: today(),
+        startDate: '2027-01-30',
         rentAmount: 11000,
         depositAmount: 12000,
         serviceCharge: 500,
+        rentDueDay: 10,
+        fees: [{ label: 'Key fee', amount: 1000 }],
       },
     ]);
   });
