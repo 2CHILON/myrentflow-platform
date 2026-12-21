@@ -17,6 +17,8 @@ function summarize(charges: ChargeDocument[]) {
     rent: ofType('rent'),
     serviceCharge: ofType('service'),
     utilities: ofType('water', 'electricity', 'garbage'),
+    /** Key fees, agency fees: paid once, with the first payment. */
+    fees: ofType('fees'),
     total: sum(charges.filter(({ type }) => type !== 'deposit')),
     deposits: ofType('deposit'),
   };
