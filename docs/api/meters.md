@@ -70,7 +70,7 @@ Rates are per unit on the meter, with at most 2 decimals. `garbageFee` is a whol
 
 ## How a reading becomes a bill
 
-`(this reading - last reading) x price`, rounded to a whole amount: (112.5 - 100) x 150 = 1875. The bill is due on the property's next `rentDueDay`, and the tenant sees both readings and the price in [`GET /me/bills`](billing.md).
+`(this reading - last reading) x price`, rounded to a whole amount: (112.5 - 100) x 150 = 1875. The bill is due on the tenant's next [due day](billing.md#the-tenants-own-due-day), and the tenant sees both readings and the price in [`GET /me/bills`](billing.md).
 
 | Situation | Bill |
 | --- | --- |

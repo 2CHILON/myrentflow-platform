@@ -1,6 +1,5 @@
 import { model, Schema, Types, type HydratedDocument, type InferSchemaType } from 'mongoose';
-
-const money = { type: Number, required: true, min: 0, validate: Number.isInteger };
+import { termsSchema } from '../tenancies/terms.js';
 
 export const INVITABLE_ROLES = ['tenant', 'caretaker', 'landlord', 'property_manager'] as const;
 
@@ -20,12 +19,7 @@ const invitationSchema = new Schema(
     /** Tenant invitations only: the unit and the terms on offer. */
     unitId: { type: Types.ObjectId, ref: 'Unit' },
     startDate: { type: Date },
-    terms: {
-      type: new Schema(
-        { rentAmount: money, depositAmount: money, serviceCharge: money },
-        { _id: false },
-      ),
-    },
+    terms: { type: termsSchema },
     status: {
       type: String,
       enum: ['pending', 'accepted', 'declined', 'cancelled', 'expired'],

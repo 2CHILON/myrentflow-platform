@@ -13,6 +13,18 @@ export const inviteTenantSchema = z.object({
   rentAmount: amount.optional(),
   depositAmount: amount.optional(),
   serviceCharge: amount.optional(),
+  /** Left out: the day of the month of the start date, or the 28th after it. */
+  rentDueDay: z.number().int().min(1).max(28, 'Choose a day from 1 to 28').optional(),
+  /** Paid once, with the first payment, such as a key fee. */
+  fees: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1, 'Name the fee').max(60),
+        amount: amount.min(1, 'A fee needs an amount'),
+      }),
+    )
+    .max(10)
+    .optional(),
 });
 
 export const inviteStaffSchema = z.discriminatedUnion('role', [

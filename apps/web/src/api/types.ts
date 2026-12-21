@@ -19,7 +19,34 @@ export interface MyInvitation {
   properties: (string | null)[];
   doorNumber: string | null;
   startDate: string | null;
-  terms: { rentAmount: number; depositAmount: number; serviceCharge: number } | null;
+  terms: Terms | null;
+  /** What accepting asks for first; null for staff invitations. */
+  firstPayment: {
+    dueDate: string;
+    lines: FirstPaymentLine[];
+    total: number;
+  } | null;
+}
+
+/** A one-off fee, paid with the first payment. */
+export interface Fee {
+  label: string;
+  amount: number;
+}
+
+export interface Terms {
+  rentAmount: number;
+  depositAmount: number;
+  serviceCharge: number;
+  /** Day of the month rent is due; null on older tenancies, which follow the property. */
+  rentDueDay?: number | null;
+  fees?: Fee[];
+}
+
+export interface FirstPaymentLine {
+  type: ChargeType;
+  amount: number;
+  items: Fee[] | null;
 }
 
 /** A photo of a property or a repair. The link works for at least an hour. */
@@ -42,8 +69,16 @@ export interface MyHome {
     name: string | null;
     location: { address?: string; city: string } | null;
     noticeDays: number | null;
-    rentDueDay: number | null;
   };
+  /** This tenant's own day of the month. */
+  rentDueDay: number | null;
+  /** Deposit, first month and one-off fees; null once paid, or for someone who already lived there. */
+  firstPayment: {
+    dueDate: string;
+    lines: (FirstPaymentLine & { amountPaid: number })[];
+    total: number;
+    owed: number;
+  } | null;
   unit: { doorNumber: string | null };
   /** Empty for former tenants. */
   images: Photo[];
@@ -63,7 +98,7 @@ export interface Tenancy {
   propertyId: string;
   unitId: string;
   startDate: string;
-  terms: { rentAmount: number; depositAmount: number; serviceCharge: number };
+  terms: Terms;
   status: 'active' | 'notice_given' | 'vacated' | 'closed';
   moveOutDate: string | null;
   vacatedAt: string | null;
@@ -177,7 +212,10 @@ export interface Collected {
   collected: number;
   outstanding: number;
 }
-type RentFigures = Record<'rent' | 'serviceCharge' | 'utilities' | 'total' | 'deposits', Collected>;
+type RentFigures = Record<
+  'rent' | 'serviceCharge' | 'utilities' | 'fees' | 'total' | 'deposits',
+  Collected
+>;
 
 export interface RentReport {
   totals: RentFigures;
@@ -192,6 +230,8 @@ export interface ReceivedFigures {
   water: number;
   electricity: number;
   garbage: number;
+  /** One-off fees paid with a first payment. */
+  fees: number;
   paidAhead: number;
   deposits: number;
   outstanding: number;
@@ -276,7 +316,8 @@ export type EmailSettings = Record<
   boolean
 >;
 
-export type ChargeType = 'deposit' | 'rent' | 'service' | 'water' | 'electricity' | 'garbage';
+export type ChargeType =
+  'deposit' | 'rent' | 'service' | 'water' | 'electricity' | 'garbage' | 'fees';
 
 export interface Charge {
   id: string;
@@ -288,6 +329,8 @@ export interface Charge {
   dueDate: string;
   overdue: boolean;
   meter: { previous: number; current: number; usage: number; rate: number } | null;
+  /** One-off fees: what the amount is made of. */
+  items?: Fee[] | null;
 }
 
 export interface Bills {

@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../api/client';
 import { Card, PageTitle } from '../../components/card';
 import { ErrorMessage, Loading } from '../../components/feedback';
+import { Button } from '../../components/button';
 import { Field, Form, MoneyField, Select } from '../../components/form';
 import { PropertySelect, usePropertyChoice } from '../../components/place-fields';
 import { PropertyChecks, tickedProperties } from '../../components/property-checks';
@@ -73,19 +74,30 @@ function InviteTenant() {
   const invite = useInvite('tenants');
   const empty = units.data?.units.filter(({ status }) => status === 'vacant') ?? [];
   const unit = empty.find(({ id }) => id === chosen);
+  const [startDate, setStartDate] = useState(today());
+  // Follows the first day until the landlord types their own.
+  const [dueDay, setDueDay] = useState<string | null>(null);
+  const [fees, setFees] = useState<number[]>([]);
+  const [nextFee, setNextFee] = useState(0);
   return (
     <Form
       submitLabel="Send invitation"
-      onSubmit={({ email, unitId, startDate, rentAmount, depositAmount, serviceCharge }) =>
-        invite({
+      onSubmit={(values) => {
+        const { email, unitId, rentAmount, depositAmount, serviceCharge, rentDueDay } = values;
+        return invite({
           email,
           unitId,
           startDate,
           rentAmount: Number(rentAmount),
           depositAmount: Number(depositAmount),
           serviceCharge: Number(serviceCharge),
-        })
-      }
+          rentDueDay: Number(rentDueDay),
+          fees: fees.map((key) => ({
+            label: values[`feeLabel${key}`],
+            amount: Number(values[`feeAmount${key}`]),
+          })),
+        });
+      }}
     >
       <EmailField />
       <PropertySelect choice={choice} />
@@ -106,8 +118,22 @@ function InviteTenant() {
         label="First day"
         name="startDate"
         type="date"
-        defaultValue={today()}
+        value={startDate}
+        onChange={(event) => setStartDate(event.target.value)}
         hint="May be in the past, for someone who already lives there"
+        required
+      />
+      <Field
+        label="Rent due on day"
+        name="rentDueDay"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={28}
+        step={1}
+        value={dueDay ?? dueDayFor(startDate)}
+        onChange={(event) => setDueDay(event.target.value)}
+        hint="Of every month, 1 to 28. It starts as the first day; after the 28th it is the 28th, so every month has it"
         required
       />
       {unit && (
@@ -141,9 +167,50 @@ function InviteTenant() {
           </div>
         </fieldset>
       )}
+      <fieldset>
+        <legend className="mb-2 text-sm text-muted">
+          One-off fees, paid with the first payment, such as a key fee. Optional.
+        </legend>
+        <div className="space-y-3">
+          {fees.map((key, index) => (
+            <div key={key} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+              <Field
+                label={`Fee ${index + 1}`}
+                name={`feeLabel${key}`}
+                placeholder="Key fee"
+                maxLength={60}
+                required
+              />
+              <MoneyField label="Amount" name={`feeAmount${key}`} required />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setFees(fees.filter((one) => one !== key))}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          {fees.length < 10 && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setFees([...fees, nextFee]);
+                setNextFee(nextFee + 1);
+              }}
+            >
+              Add a fee
+            </Button>
+          )}
+        </div>
+      </fieldset>
     </Form>
   );
 }
+
+/** Moving in on the 29th, 30th or 31st makes the 28th the due day. */
+const dueDayFor = (startDate: string) => String(Math.min(Number(startDate.slice(8, 10)) || 1, 28));
 
 const powers: Partial<Record<Role, string>> = {
   caretaker: 'Confirms payments, records meters and handles repairs. Sees no reports.',

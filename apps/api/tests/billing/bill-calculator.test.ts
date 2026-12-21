@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  firstPaymentPreview,
   missingBills,
   nextDueDate,
   type BillableTenancy,
@@ -19,12 +20,39 @@ const brief = (t: BillableTenancy, now: string, dueDay = 5, garbageFee = 0) =>
   );
 
 describe('missingBills', () => {
-  it('starts with the deposit and only the days left in the first month', () => {
-    // 20 to 31 January is 12 of 31 days.
+  it('starts with the deposit and a full first month, due on the move-in day', () => {
     expect(brief(tenancy(), '2027-01-10')).toEqual([
       '2027-01 deposit 20000 due 2027-01-20',
-      '2027-01 rent 12000 due 2027-01-20',
-      '2027-01 service 120 due 2027-01-20',
+      '2027-01 rent 31000 due 2027-01-20',
+      '2027-01 service 310 due 2027-01-20',
+    ]);
+  });
+
+  it('bills each later month on the tenant’s own day', () => {
+    const own = tenancy({ terms: { ...terms, rentDueDay: 20 }, billedThrough: '2027-01' });
+
+    expect(brief(own, '2027-02-01')).toEqual([
+      '2027-02 rent 31000 due 2027-02-20',
+      '2027-02 service 310 due 2027-02-20',
+    ]);
+  });
+
+  it('adds one-off fees to the first payment only, as one bill with its lines', () => {
+    const fees = [
+      { label: 'Key fee', amount: 1_000 },
+      { label: 'Agency fee', amount: 5_000 },
+    ];
+    const withFees = tenancy({ terms: { ...terms, fees } });
+    const { bills } = missingBills(withFees, rules(), new Date('2027-02-10'));
+
+    expect(bills.filter((bill) => bill.type === 'fees')).toEqual([
+      {
+        type: 'fees',
+        period: '2027-01',
+        amount: 6_000,
+        dueDate: new Date('2027-01-20'),
+        items: fees,
+      },
     ]);
   });
 
@@ -58,8 +86,8 @@ describe('missingBills', () => {
     ]);
   });
 
-  it('adds the garbage fee, for the days left in the first month', () => {
-    expect(brief(tenancy(), '2027-01-10', 5, 310)).toContain('2027-01 garbage 120 due 2027-01-20');
+  it('adds the garbage fee', () => {
+    expect(brief(tenancy(), '2027-01-10', 5, 310)).toContain('2027-01 garbage 310 due 2027-01-20');
   });
 
   it('bills the move-out month, and nothing after it', () => {
@@ -73,7 +101,29 @@ describe('missingBills', () => {
   it('makes no bill for a zero amount', () => {
     const free = tenancy({ terms: { ...terms, depositAmount: 0, serviceCharge: 0 } });
 
-    expect(brief(free, '2027-01-10')).toEqual(['2027-01 rent 12000 due 2027-01-20']);
+    expect(brief(free, '2027-01-10')).toEqual(['2027-01 rent 31000 due 2027-01-20']);
+  });
+});
+
+it('previews the first payment before the invitation is accepted', () => {
+  const fees = [{ label: 'Key fee', amount: 1_000 }];
+  const preview = firstPaymentPreview(
+    new Date('2027-01-20'),
+    { ...terms, rentDueDay: 20, fees },
+    rules(5, 300),
+    new Date('2027-01-10T09:00:00Z'),
+  );
+
+  expect(preview).toEqual({
+    dueDate: new Date('2027-01-20'),
+    lines: [
+      { type: 'deposit', amount: 20_000, items: null },
+      { type: 'rent', amount: 31_000, items: null },
+      { type: 'service', amount: 310, items: null },
+      { type: 'garbage', amount: 300, items: null },
+      { type: 'fees', amount: 1_000, items: fees },
+    ],
+    total: 52_610,
   });
 });
 

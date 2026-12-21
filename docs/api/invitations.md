@@ -32,10 +32,20 @@ What staff reach after joining is changed with the [staff API](staff.md). Sendin
 ### `POST /invitations/tenants`
 
 ```json
-{ "email": "amina@example.com", "unitId": "...", "startDate": "2027-01-01", "rentAmount": 9500 }
+{
+  "email": "amina@example.com",
+  "unitId": "...",
+  "startDate": "2027-01-20",
+  "rentAmount": 9500,
+  "rentDueDay": 20,
+  "fees": [{ "label": "Key fee", "amount": 1000 }]
+}
 ```
 
-`rentAmount`, `depositAmount` and `serviceCharge` are optional; amounts left out are copied from the unit. The start date may be in the past, for tenants who already live there.
+- `rentAmount`, `depositAmount` and `serviceCharge` are optional; amounts left out are copied from the unit.
+- `rentDueDay` (1 to 28) is the day of the month rent is due. Left out, it is the day of `startDate`, or the 28th after it. See [the tenant's own due day](billing.md#the-tenants-own-due-day).
+- `fees` (optional, up to 10) are paid once, with the [first payment](billing.md#the-first-payment): a key fee, an agency fee. Each needs a `label` and an `amount` above 0.
+- The start date may be in the past, for tenants who already live there. They pay no deposit and no fees.
 
 **201**
 
@@ -48,7 +58,13 @@ What staff reach after joining is changed with the [staff API](staff.md). Sendin
     "propertyIds": ["..."],
     "unitId": "...",
     "startDate": "2027-01-01T00:00:00.000Z",
-    "terms": { "rentAmount": 9500, "depositAmount": 10000, "serviceCharge": 500 },
+    "terms": {
+      "rentAmount": 9500,
+      "depositAmount": 10000,
+      "serviceCharge": 500,
+      "rentDueDay": 20,
+      "fees": [{ "label": "Key fee", "amount": 1000 }]
+    },
     "status": "pending",
     "expiresAt": "..."
   }
@@ -75,7 +91,7 @@ Only for the signed-in user's own email address.
 
 | Endpoint | Result |
 | --- | --- |
-| `GET /me/invitations` | open invitations with organization, property and door names |
+| `GET /me/invitations` | open invitations with organization, property and door names, and for a tenant the [first payment](billing.md#the-first-payment) they would make |
 | `POST /me/invitations/:id/accept` | **200** `{ "membership": { "id", "role" } }` |
 | `POST /me/invitations/:id/decline` | **204** |
 
@@ -85,7 +101,7 @@ Only for the signed-in user's own email address.
 
 | Endpoint | Permission | Result |
 | --- | --- | --- |
-| `GET /me/home` | `tenancy:read` | the tenant's own tenancy, unit, images, and property with its notice period (`noticeDays`) and the day rent is due (`rentDueDay`) |
+| `GET /me/home` | `tenancy:read` | the tenant's own tenancy, unit, images, property with its notice period (`noticeDays`), their own due day (`rentDueDay`), and the [first payment](billing.md#the-first-payment) until it is paid |
 | `GET /tenancies` | `tenancy:read` | staff: tenancies in their properties, with tenant contacts (`email` is `null` after a tenant [deleted their account](account.md)); a tenant: only their own |
 | `PATCH /tenancies/:id/terms` | `lease_terms:manage` | changes what a sitting tenant pays |
 
@@ -98,3 +114,5 @@ A unit's rent is what the **next** tenant is offered. The amounts a tenant accep
 ```json
 { "rentAmount": 12000 }
 ```
+
+`rentAmount`, `depositAmount`, `serviceCharge` and `rentDueDay` can be changed, each on its own. The change applies from the next bill.

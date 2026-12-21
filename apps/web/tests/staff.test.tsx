@@ -374,6 +374,7 @@ describe('reports', () => {
       rent: money(24000, 12000),
       serviceCharge: money(1000, 500),
       utilities: money(600, 300),
+      fees: money(0, 0),
       total: money(25600, 12800),
       deposits: money(0, 0),
     };

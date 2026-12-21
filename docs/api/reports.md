@@ -13,6 +13,7 @@ Permission `report:rent`: landlords see their assigned properties, property mana
     "rent": { "expected": 10000, "collected": 4000, "outstanding": 6000 },
     "serviceCharge": { "expected": 500, "collected": 0, "outstanding": 500 },
     "utilities": { "expected": 300, "collected": 0, "outstanding": 300 },
+    "fees": { "expected": 0, "collected": 0, "outstanding": 0 },
     "total": { "expected": 10800, "collected": 4000, "outstanding": 6800 },
     "deposits": { "expected": 0, "collected": 0, "outstanding": 0 }
   },
@@ -20,10 +21,11 @@ Permission `report:rent`: landlords see their assigned properties, property mana
 }
 ```
 
-Each property has the same five amounts as `totals` (shortened above).
+Each property has the same six amounts as `totals` (shortened above).
 
 - `expected` is what was billed for that month. Empty units are not billed, so they are not expected.
 - `collected` is what has been paid **on that month's bills** so far, whenever the money arrived. January rent paid in February counts for January.
+- `fees` are one-off fees paid with a [first payment](billing.md#the-first-payment), such as a key fee. They are part of `total`.
 - `deposits` are not part of `total`: they are held for the tenant and may be paid back.
 
 ### `GET /reports/received?from=2027-01-01&to=2027-01-31`
@@ -44,6 +46,7 @@ Permission `report:rent`: landlords see their assigned properties, property mana
       "water": 900,
       "electricity": 0,
       "garbage": 300,
+      "fees": 0,
       "paidAhead": 300,
       "deposits": 12000,
       "outstanding": 5000,
@@ -65,7 +68,7 @@ Permission `report:rent`: landlords see their assigned properties, property mana
 
 - It counts the **day the money arrived**: January rent paid on 3 February is in February. `GET /reports/rent` counts the month of the bill instead, so the two can differ.
 - Days start at midnight in Kenya, as on an M-Pesa statement.
-- `received` is `rent`, `serviceCharge`, `water`, `electricity`, `garbage` and `paidAhead` together. `deposits` are apart, because they are held for the tenant. The amounts in `payments` leave deposits out too, so they add up to `received`.
+- `received` is `rent`, `serviceCharge`, `water`, `electricity`, `garbage`, `fees` and `paidAhead` together. The printed report keeps one-off fees with the rent, because both are the landlord's income. `deposits` are apart, because they are held for the tenant. The amounts in `payments` leave deposits out too, so they add up to `received`.
 - `paidAhead` is not used for a bill yet. Once a new bill uses it, the same report shows it under that bill's kind; `received` stays the same.
 - Reversed payments are left out. So are bills paid from a deposit when a tenant moves out: no money arrived then.
 - `outstanding` is what is still to be paid now, for bills due up to the last day. `repairs` is the cost of repairs closed in these days.

@@ -50,6 +50,7 @@ function Bills({ period }: { period: string }) {
     ['Rent', totals.rent],
     ['Service charge', totals.serviceCharge],
     ['Water, electricity and garbage', totals.utilities],
+    ...(totals.fees.expected > 0 ? [['One-off fees', totals.fees] as const] : []),
     ['Deposits (held for tenants, not in the total)', totals.deposits],
   ] as const;
   return (

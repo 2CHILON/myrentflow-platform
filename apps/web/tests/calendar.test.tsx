@@ -15,7 +15,9 @@ import { open, requests, routes, tenant, user } from './pretend-api';
 
 const home: MyHome = {
   tenancy: { status: 'active', startDate: '2024-06-01', moveOutDate: null, vacatedAt: null },
-  property: { name: 'Palm Court', location: null, noticeDays: 30, rentDueDay: 5 },
+  property: { name: 'Palm Court', location: null, noticeDays: 30 },
+  rentDueDay: 5,
+  firstPayment: null,
   unit: { doorNumber: '101' },
   images: [],
 };

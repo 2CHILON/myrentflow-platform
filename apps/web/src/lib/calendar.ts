@@ -57,7 +57,7 @@ export function homeDays(
   currentMonth = localDay().slice(0, 7),
 ): HomeDay[] {
   const { moveOutDate, status, startDate } = home.tenancy;
-  const { rentDueDay } = home.property;
+  const { rentDueDay } = home;
   const days = charges
     .filter(({ type }) => type === 'rent')
     .map(({ dueDate, status: paid }) => ({

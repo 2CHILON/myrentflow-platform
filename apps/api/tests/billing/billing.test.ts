@@ -135,16 +135,86 @@ describe('bills', () => {
 });
 
 describe('rent due day', () => {
-  it('is the 5th unless the property says otherwise', async () => {
-    expect(acme.rentDueDay).toBe(5);
-    const url = `/properties/${acme.propertyId}`;
-    const res = await call(acme.owner, 'patch', url).send({ rentDueDay: 10 });
-    expect(res.body.property.rentDueDay).toBe(10);
-    expect((await call(acme.owner, 'patch', url).send({ rentDueDay: 31 })).status).toBe(400);
+  const latestRentDay = async () =>
+    (await ChargeModel.findOne({ type: 'rent' }).sort({ period: -1 }))?.dueDate.getUTCDate();
+
+  it('is the move-in day, unless the invitation says otherwise', async () => {
+    const tenancy = await TenancyModel.findOne();
+    expect(tenancy?.terms.rentDueDay).toBe(1); // moved in on the 1st
+
+    const other = await newUser();
+    const invited = await call(acme.owner, 'post', '/invitations/tenants').send({
+      email: other.email,
+      unitId: acme.unitIds[1],
+      startDate: monthStart(1).toISOString().slice(0, 10),
+      rentDueDay: 10,
+    });
+    expect(invited.body.invitation.terms.rentDueDay).toBe(10);
+    const refused = await call(acme.owner, 'post', '/invitations/tenants').send({
+      email: other.email,
+      unitId: acme.unitIds[1],
+      startDate: monthStart(1).toISOString().slice(0, 10),
+      rentDueDay: 31,
+    });
+    expect(refused.status).toBe(400);
+  });
+
+  it('can be changed for a sitting tenant, from the next bill', async () => {
+    const tenancy = await TenancyModel.findOne();
+    const url = `/tenancies/${tenancy!.id as string}/terms`;
+    expect((await call(acme.owner, 'patch', url).send({ rentDueDay: 29 })).status).toBe(400);
+    await call(acme.owner, 'patch', url).send({ rentDueDay: 15 }).expect(200);
 
     await runMonthlyBilling(monthStart(2));
-    const latest = await ChargeModel.findOne({ type: 'rent' }).sort({ period: -1 });
-    expect(latest?.dueDate.getUTCDate()).toBe(10);
+    expect(await latestRentDay()).toBe(15);
+  });
+
+  it('follows the property for tenancies made before tenants had their own day', async () => {
+    await TenancyModel.updateMany({}, { $unset: { 'terms.rentDueDay': 1 } });
+    const url = `/properties/${acme.propertyId}`;
+    await call(acme.owner, 'patch', url).send({ rentDueDay: 10 }).expect(200);
+
+    await runMonthlyBilling(monthStart(2));
+    expect(await latestRentDay()).toBe(10);
+  });
+});
+
+describe('first payment', () => {
+  it('is shown on the invitation before accepting, with one-off fees', async () => {
+    const other = await newUser();
+    await call(acme.owner, 'post', '/invitations/tenants').send({
+      email: other.email,
+      unitId: acme.unitIds[1],
+      startDate: monthStart(1).toISOString().slice(0, 10),
+      fees: [{ label: 'Key fee', amount: 1_000 }],
+    });
+
+    const [invitation] = (await call(other, 'get', '/me/invitations')).body.invitations;
+    expect(invitation.firstPayment).toMatchObject({
+      lines: [
+        { type: 'deposit', amount: 8_000 },
+        { type: 'rent', amount: 10_000 },
+        { type: 'service', amount: 500 },
+        { type: 'fees', amount: 1_000, items: [{ label: 'Key fee', amount: 1_000 }] },
+      ],
+      total: 19_500,
+    });
+  });
+
+  it('is shown on the tenant’s home until it is paid', async () => {
+    const home = await call(tenant, 'get', '/me/home');
+    expect(home.body.rentDueDay).toBe(1);
+    expect(home.body.firstPayment).toMatchObject({ total: 18_500, owed: 18_500 });
+    expect(home.body.firstPayment.lines.map((line: { type: string }) => line.type)).toEqual([
+      'deposit',
+      'rent',
+      'service',
+    ]);
+
+    for (const charge of await ChargeModel.find()) {
+      await ChargeModel.updateOne({ _id: charge._id }, { amountPaid: charge.amount });
+    }
+    expect((await call(tenant, 'get', '/me/home')).body.firstPayment).toBeNull();
   });
 });
 

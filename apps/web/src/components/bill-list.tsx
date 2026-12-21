@@ -34,7 +34,7 @@ export function BillStatus({ charge: { status, overdue } }: { charge: Charge }) 
 }
 
 function Bill({ charge }: { charge: Charge }) {
-  const { type, amount, amountPaid, status, dueDate, meter } = charge;
+  const { type, amount, amountPaid, status, dueDate, meter, items } = charge;
   return (
     <li className="flex justify-between gap-4 py-3">
       <div>
@@ -47,6 +47,11 @@ function Bill({ charge }: { charge: Charge }) {
             {meter.previous} to {meter.current}: {meter.usage} units at {formatMoney(meter.rate)}
           </p>
         )}
+        {items?.map((item) => (
+          <p key={item.label} className="text-sm text-muted">
+            {item.label}: {formatMoney(item.amount)}
+          </p>
+        ))}
         {status !== 'paid' && <p className="text-sm text-muted">Due {formatDay(dueDate)}</p>}
         {status === 'partly_paid' && (
           <p className="text-sm text-muted">{formatMoney(amountPaid)} paid</p>

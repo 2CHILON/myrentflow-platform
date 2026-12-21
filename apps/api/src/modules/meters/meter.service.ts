@@ -9,6 +9,7 @@ import { settleBills } from '../payments/allocation.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
+import { dueDayOf } from '../tenancies/terms.js';
 import type { RecordReadingInput } from './meter.schemas.js';
 import {
   METER_TYPES,
@@ -99,7 +100,7 @@ export async function recordReading(scope: Scope, unitId: string, input: RecordR
               type: input.type,
               period: toPeriod(readAt),
               amount,
-              dueDate: nextDueDate(property.rentDueDay, now),
+              dueDate: nextDueDate(dueDayOf(tenancy.terms, property), now),
               meter: { previous: compare.value, current: input.value, usage: usage ?? 0, rate },
             },
           ],

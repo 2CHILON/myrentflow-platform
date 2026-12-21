@@ -6,12 +6,14 @@ import { logger } from '../../lib/logger.js';
 import { mailer } from '../../lib/mailer.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
+import { firstPaymentPreview } from '../billing/bill-calculator.js';
 import { billTenancy } from '../billing/billing.service.js';
 import { MembershipModel } from '../memberships/membership.model.js';
 import { OrganizationModel } from '../organizations/organization.model.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { toUnitView, UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
+import { dueDayFor } from '../tenancies/terms.js';
 import { UserModel } from '../users/user.model.js';
 import { InvitationModel, type InvitationDocument } from './invitation.model.js';
 import type { InviteStaffInput, InviteTenantInput } from './invitation.schemas.js';
@@ -88,6 +90,8 @@ export async function inviteTenant(scope: Scope, input: InviteTenantInput) {
         rentAmount: input.rentAmount ?? current.rent.amount,
         depositAmount: input.depositAmount ?? current.deposit.amount,
         serviceCharge: input.serviceCharge ?? current.serviceCharge.amount,
+        rentDueDay: input.rentDueDay ?? dueDayFor(input.startDate),
+        fees: input.fees ?? [],
       },
       expiresAt: expiryDate(),
       invitedBy: scope.userId,
@@ -180,6 +184,18 @@ export async function listMyInvitations(userId: string) {
     UnitModel.find({ _id: { $in: list.flatMap((i) => i.unitId ?? []) } }),
   ]);
   const nameOf = new Map([...organizations, ...propertyList].map((d) => [d.id as string, d.name]));
+  const propertyOf = new Map(propertyList.map((property) => [property.id as string, property]));
+  const now = new Date();
+
+  /** What accepting would ask for first, so nobody accepts without knowing the cost. */
+  const firstPayment = (invitation: InvitationDocument) => {
+    const property = propertyOf.get(invitation.propertyIds[0]?.toString() ?? '');
+    if (invitation.role !== 'tenant' || !invitation.startDate || !invitation.terms || !property) {
+      return null;
+    }
+    const rules = { rentDueDay: property.rentDueDay, garbageFee: property.utilities.garbageFee };
+    return firstPaymentPreview(invitation.startDate, invitation.terms, rules, now);
+  };
   const doorOf = new Map(unitList.map((unit) => [unit.id as string, unit.doorNumber]));
 
   return list.map((invitation) => ({
@@ -190,6 +206,7 @@ export async function listMyInvitations(userId: string) {
     doorNumber: invitation.unitId ? (doorOf.get(invitation.unitId.toString()) ?? null) : null,
     startDate: invitation.startDate ?? null,
     terms: invitation.terms ?? null,
+    firstPayment: firstPayment(invitation),
     expiresAt: invitation.expiresAt,
   }));
 }

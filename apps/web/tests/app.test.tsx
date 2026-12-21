@@ -101,13 +101,47 @@ describe('workspaces', () => {
           properties: ['Sunrise'],
           doorNumber: '302',
           startDate: '2027-01-01',
-          terms: { rentAmount: 12000, depositAmount: 12000, serviceCharge: 500 },
+          terms: { rentAmount: 12000, depositAmount: 12000, serviceCharge: 500, rentDueDay: 1 },
+          firstPayment: {
+            dueDate: '2027-01-01T00:00:00.000Z',
+            lines: [
+              { type: 'deposit', amount: 12000, items: null },
+              { type: 'rent', amount: 12000, items: null },
+              { type: 'service', amount: 500, items: null },
+              { type: 'fees', amount: 1000, items: [{ label: 'Key fee', amount: 1000 }] },
+            ],
+            total: 25500,
+          },
         },
       ],
     };
     open();
     expect(await screen.findByText('Your new home: Sunrise, 302')).toBeTruthy();
+    expect(screen.getByText('on the 1st of every month')).toBeTruthy();
+    expect(screen.getByText('Your first payment, if you accept')).toBeTruthy();
+    expect(screen.getByText('Key fee: KES 1,000')).toBeTruthy();
+    expect(screen.getByText('KES 25,500')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
+
+  it('shows a new tenant their first payment until it is paid', async () => {
+    routes['GET /me'] = { user, memberships: [tenant] };
+    routes['GET /me/home'] = {
+      ...(routes['GET /me/home'] as object),
+      firstPayment: {
+        dueDate: '2027-01-01T00:00:00.000Z',
+        lines: [
+          { type: 'deposit', amount: 12000, amountPaid: 12000, items: null },
+          { type: 'rent', amount: 12000, amountPaid: 0, items: null },
+        ],
+        total: 24000,
+        owed: 12000,
+      },
+    };
+    open();
+    expect(await screen.findByRole('heading', { name: 'Your first payment' })).toBeTruthy();
+    expect(screen.getByText('Still to pay: KES 12,000')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pay now' })).toBeTruthy();
   });
 
   it('tells a former tenant that the deposit is being processed', async () => {
