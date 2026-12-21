@@ -13,6 +13,7 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 | `cloudfront.tf` | the public https address for the web app and the API |
 | `viewer-request.js` | a small function that runs inside CloudFront |
 | `scheduler.tf` | when the jobs run |
+| `backups.tf` | the private bucket for the copies of the database |
 | `alarms.tf` | the emails when something fails |
 | `permissions.tf` | what the functions may do on AWS |
 | `settings.tf` | the secrets in Parameter Store |
@@ -50,7 +51,7 @@ Read the last line of the plan before typing `yes`:
 | `-` | will be deleted |
 | `-/+` | will be deleted and created again: its contents are lost |
 
-`terraform destroy` would delete everything that these files created. The bucket with the state has `prevent_destroy`, so Terraform refuses, and nothing is deleted.
+`terraform destroy` would delete everything that these files created. The buckets with the state and the backups have `prevent_destroy`, so Terraform refuses, and nothing is deleted.
 
 ## The state
 

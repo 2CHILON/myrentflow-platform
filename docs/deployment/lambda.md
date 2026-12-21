@@ -33,13 +33,14 @@ Both come from `npm run build:lambda -w @myrentflow/api`, which packs the API in
 | `{ "jobs": ["payments", "calendar"] }` | every minute |
 | `{ "jobs": ["moveOuts"] }` | every hour |
 | `{ "jobs": ["billing"] }` | every 6 hours |
+| `{ "jobs": ["backup"] }` | every night at 2:00, Nairobi time: see [backups](backups.md) |
 | `{ "jobs": ["prepareDatabase"] }` | once after each new version, before anyone uses it |
 
 Every job can run twice, or at the same time as another copy, without doing anything twice. When a job fails, the call counts as failed: AWS tries once more, and an [alarm](alarms.md) sends an email. The times are in [`infra/scheduler.tf`](../../infra/scheduler.tf).
 
 ## Settings
 
-[`infra/lambda.tf`](../../infra/lambda.tf) sets `NODE_ENV`, `SETTINGS_PATH` and `API_BASE_PATH` on the functions themselves. Secrets never go there, because everyone who can open the Lambda console can read them.
+[`infra/lambda.tf`](../../infra/lambda.tf) sets `NODE_ENV`, `SETTINGS_PATH`, `API_BASE_PATH` and `BACKUP_BUCKET` on the functions themselves. Secrets never go there, because everyone who can open the Lambda console can read them.
 
 Secrets are encrypted (`SecureString`) in Parameter Store under `/myrentflow/production/`:
 

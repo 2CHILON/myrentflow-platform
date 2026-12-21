@@ -9,7 +9,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | `architecture/adr/` | Architecture Decision Records | Ongoing |
 | `api/` | Endpoint reference: [auth](api/auth.md), [own account](api/account.md), [properties](api/properties.md), [invitations and tenancies](api/invitations.md), [staff](api/staff.md), [stats](api/stats.md), [billing](api/billing.md), [payments](api/payments.md), [payment accounts](api/payment-accounts.md), [meters](api/meters.md), [repairs](api/repairs.md), [moving out](api/move-outs.md), [notifications](api/notifications.md), [calendar](api/calendar.md), [reports](api/reports.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
-| `deployment/` | [Terraform](deployment/terraform.md), [the API on Lambda](deployment/lambda.md), [CloudFront](deployment/cloudfront.md), [alarms](deployment/alarms.md); cost budget to follow | Started |
+| `deployment/` | [Terraform](deployment/terraform.md), [the API on Lambda](deployment/lambda.md), [CloudFront](deployment/cloudfront.md), [alarms](deployment/alarms.md), [backups](deployment/backups.md); cost budget to follow | Started |
 | `assets/` | Diagrams and screenshots | Collected as we go |
 
 Diagrams are written in [Mermaid](https://mermaid.js.org/), a text format that GitHub renders as images, so they live in git and are reviewed like code.

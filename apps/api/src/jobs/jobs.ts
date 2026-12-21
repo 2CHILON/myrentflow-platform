@@ -5,6 +5,7 @@ import { sendReminders } from '../modules/calendar/calendar.service.js';
 import { runMoveOuts } from '../modules/move-outs/move-out.service.js';
 import { remindAboutReports } from '../modules/payments/payment-reminders.js';
 import { checkOpenPayments } from '../modules/payments/payment.service.js';
+import { backUpDatabase } from './backup.js';
 
 /**
  * Work that nobody asks for with a request. On a server, timers.ts runs these;
@@ -27,6 +28,9 @@ export const JOBS = {
 
   /** Sends the calendar reminders that are due. */
   calendar: async () => ({ sent: await sendReminders() }),
+
+  /** Stores a copy of the whole database. Only on AWS. */
+  backup: () => backUpDatabase(),
 
   /**
    * Creates the indexes. A server does this whenever it starts. On Lambda that

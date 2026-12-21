@@ -17,7 +17,7 @@ run "the_functions_run_safely" {
 
   assert {
     condition = alltrue([
-      for f in aws_lambda_function.this : length(setsubtract(keys(f.environment[0].variables), ["NODE_ENV", "API_BASE_PATH", "SETTINGS_PATH"])) == 0
+      for f in aws_lambda_function.this : length(setsubtract(keys(f.environment[0].variables), ["NODE_ENV", "API_BASE_PATH", "SETTINGS_PATH", "BACKUP_BUCKET"])) == 0
     ])
     error_message = "Secrets belong in Parameter Store: everyone who can open the Lambda console can read these."
   }
