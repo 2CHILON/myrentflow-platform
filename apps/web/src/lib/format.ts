@@ -40,6 +40,7 @@ export const chargeNames: Record<ChargeType, string> = {
   water: 'Water',
   electricity: 'Electricity',
   garbage: 'Garbage',
+  fees: 'One-off fees',
 };
 
 /** "Carol Njeri" becomes "CN". */
@@ -72,3 +73,10 @@ export const daysOf = (month: string): [from: string, to: string] => {
 /** Today, or so many days later, as the API and date fields write it: "2027-01-31". */
 export const today = (daysLater = 0) =>
   new Date(Date.now() + daysLater * 86_400_000).toISOString().slice(0, 10);
+
+/** 1 → "1st", 22 → "22nd", 13 → "13th". */
+export function dayOfMonth(day: number): string {
+  const teen = day % 100 >= 11 && day % 100 <= 13;
+  const suffix = teen ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as const)[day % 10] ?? 'th');
+  return `${day}${suffix}`;
+}
