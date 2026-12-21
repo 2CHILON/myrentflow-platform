@@ -9,8 +9,14 @@ import { PropertyModel, type PropertyDocument } from '../properties/property.mod
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel, type TenancyDocument } from '../tenancies/tenancy.model.js';
 import { UserModel } from '../users/user.model.js';
-import { missingBills, toPeriod } from './bill-calculator.js';
-import { ChargeModel, isOverdue, toChargeView, type ChargeDocument } from './charge.model.js';
+import { missingBills, movesIn, toPeriod } from './bill-calculator.js';
+import {
+  ChargeModel,
+  isOverdue,
+  toChargeView,
+  type Charge,
+  type ChargeDocument,
+} from './charge.model.js';
 
 /**
  * Creates the bills a tenancy is missing, then pays them from any credit. Safe
@@ -34,11 +40,14 @@ export async function billTenancy(
 
   if (bills.length > 0) {
     await ChargeModel.bulkWrite(
-      bills.map(({ type, period, amount, dueDate }) => ({
+      bills.map(({ type, period, amount, dueDate, items }) => ({
         updateOne: {
           filter: { tenancyId, type, period },
           update: {
-            $setOnInsert: { organizationId, propertyId, unitId, amount, amountPaid: 0, dueDate },
+            $setOnInsert: {
+              ...{ organizationId, propertyId, unitId, amount, amountPaid: 0, dueDate },
+              ...(items ? { items } : {}),
+            },
           },
           upsert: true,
         },
@@ -82,6 +91,36 @@ const total = (charges: ChargeDocument[]) => charges.reduce((sum, c) => sum + ow
 
 function summarize(charges: ChargeDocument[]) {
   return { owed: total(charges), overdue: total(charges.filter((charge) => isOverdue(charge))) };
+}
+
+const FIRST_PAYMENT: Charge['type'][] = ['deposit', 'rent', 'service', 'garbage', 'fees'];
+
+/**
+ * What a tenant who moved in new pays first: deposit, the first month and any
+ * one-off fees, line by line. Null once it is paid, and for tenants who
+ * already lived there before joining.
+ */
+export async function getFirstPayment(tenancy: TenancyDocument) {
+  if (!movesIn(tenancy)) return null;
+  const charges = await ChargeModel.find({
+    tenancyId: tenancy._id,
+    period: toPeriod(tenancy.startDate),
+    type: { $in: FIRST_PAYMENT },
+  });
+  charges.sort((a, b) => FIRST_PAYMENT.indexOf(a.type) - FIRST_PAYMENT.indexOf(b.type));
+  const owedNow = total(charges);
+  if (charges.length === 0 || owedNow === 0) return null;
+  return {
+    dueDate: charges[0]!.dueDate,
+    lines: charges.map(({ type, amount, amountPaid, items }) => ({
+      type,
+      amount,
+      amountPaid,
+      items: items ?? null,
+    })),
+    total: charges.reduce((sum, charge) => sum + charge.amount, 0),
+    owed: owedNow,
+  };
 }
 
 const chargesIn = (scope: Scope) =>
