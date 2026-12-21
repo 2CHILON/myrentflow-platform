@@ -4,7 +4,8 @@ import type { MyInvitation } from '../api/types';
 import { Button } from '../components/button';
 import { Card } from '../components/card';
 import { ErrorMessage } from '../components/feedback';
-import { formatDay, formatMoney, roleNames } from '../lib/format';
+import { FirstPaymentLines } from '../components/first-payment';
+import { dayOfMonth, formatDay, formatMoney, roleNames } from '../lib/format';
 import { useWorkspace } from '../session/workspace';
 
 /** Open invitations for the signed-in person; nothing when there are none. */
@@ -20,7 +21,8 @@ export function Invitations() {
 }
 
 function Invitation({ invitation }: { invitation: MyInvitation }) {
-  const { id, role, organization, properties, doorNumber, startDate, terms } = invitation;
+  const { id, role, organization, properties, doorNumber, startDate, terms, firstPayment } =
+    invitation;
   const queryClient = useQueryClient();
   const { choose } = useWorkspace();
   const answer = useMutation({
@@ -49,11 +51,21 @@ function Invitation({ invitation }: { invitation: MyInvitation }) {
         <dl className="my-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
           <dt className="text-muted">Rent per month</dt>
           <dd>{formatMoney(terms.rentAmount)}</dd>
-          <dt className="text-muted">Service charge</dt>
+          <dt className="text-muted">Service charge per month</dt>
           <dd>{formatMoney(terms.serviceCharge)}</dd>
-          <dt className="text-muted">Deposit</dt>
-          <dd>{formatMoney(terms.depositAmount)}</dd>
+          {terms.rentDueDay && (
+            <>
+              <dt className="text-muted">Rent is due</dt>
+              <dd>on the {dayOfMonth(terms.rentDueDay)} of every month</dd>
+            </>
+          )}
         </dl>
+      )}
+      {firstPayment && firstPayment.total > 0 && (
+        <div className="my-4 rounded-lg border border-line p-4">
+          <h3 className="mb-1 font-semibold">Your first payment, if you accept</h3>
+          <FirstPaymentLines {...firstPayment} />
+        </div>
       )}
       {answer.isError && <ErrorMessage error={answer.error} />}
       <div className="mt-4 flex gap-3">
