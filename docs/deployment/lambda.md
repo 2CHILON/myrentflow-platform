@@ -60,21 +60,13 @@ CloudFront sends two headers with every request to the API: `x-origin-secret`, a
 
 ## Put a new version online
 
-From the repository root:
+GitHub does this after every merge into `main`: see [automatic updates](github.md). By hand, from the repository root:
 
 ```bash
-npm run build:lambda
-cd infra
-terraform apply
+npm run deploy:api
 ```
 
-Terraform uploads the code only when it changed. Then create the missing indexes:
-
-```bash
-aws lambda invoke --profile myrentflow --function-name myrentflow-jobs --cli-binary-format raw-in-base64-out --payload file://prepare-database.json answer.json
-```
-
-The answer is in `answer.json`. If something fails, the reason is in CloudWatch, in the log groups `/aws/lambda/myrentflow-api` and `/aws/lambda/myrentflow-jobs`. Logs are deleted after 30 days.
+It packs the API, updates both functions and runs `prepareDatabase`, which creates the missing indexes. Terraform uploads the code only when it creates a function. If something fails, the reason is in CloudWatch, in the log groups `/aws/lambda/myrentflow-api` and `/aws/lambda/myrentflow-jobs`. Logs are deleted after 30 days.
 
 ## Who can reach the database
 
