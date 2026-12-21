@@ -15,6 +15,7 @@ const sunrise: ReceivedProperty = {
   water: 900,
   electricity: 0,
   garbage: 300,
+  fees: 0,
   paidAhead: 300,
   deposits: 12000,
   outstanding: 5000,
@@ -56,6 +57,12 @@ describe('the lines of the report', () => {
       'Left after repairs: KES 9,500',
     ]);
     expect(read('repairs').at(-1)).toBe('Left after repairs: KES 11,500');
+  });
+
+  it('keeps one-off fees with the rent, because they are the landlord’s too', () => {
+    const withFees = { ...sunrise, received: 15000, fees: 1000 };
+    const lines = linesFor(withFees, new Set<Part>(['services']));
+    expect(lines.at(-1)).toMatchObject({ label: 'Rent and one-off fees', value: 'KES 13,000' });
   });
 
   it('can end below zero when repairs cost more than came in', () => {
