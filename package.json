@@ -24,6 +24,7 @@
     "email:try": "npm run email:try -w @myrentflow/api --",
     "build:lambda": "npm run build:lambda -w @myrentflow/api",
     "deploy:web": "npm run deploy -w @myrentflow/web",
+    "backup:restore": "npm run backup:restore -w @myrentflow/api --",
     "lambda:try": "npm run lambda:try -w @myrentflow/api",
     "dev:web": "npm run dev --workspace @myrentflow/web",
     "demo:api": "npm run demo --workspace @myrentflow/api"
