@@ -6,10 +6,25 @@
  * shows how long each takes. It never reads .env and sends no email.
  */
 import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { buffer } from 'node:stream/consumers';
+import { gunzipSync } from 'node:zlib';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 const secret = randomBytes(32).toString('hex');
 const database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+
+// A pretend S3 that keeps the last upload in memory.
+let upload = Buffer.alloc(0);
+const s3 = createServer((request, response) => {
+  void buffer(request).then((body) => {
+    upload = body;
+    response.end();
+  });
+});
+await new Promise<void>((ready) => s3.listen(0, '127.0.0.1', ready));
+
 Object.assign(process.env, {
   NODE_ENV: 'production',
   LOG_LEVEL: 'error',
@@ -20,6 +35,11 @@ Object.assign(process.env, {
   // Required in production, but nothing below sends an email.
   GMAIL_USER: 'nobody@example.invalid',
   GMAIL_APP_PASSWORD: 'abcdefghijklmnop',
+  BACKUP_BUCKET: 'pretend-backups',
+  AWS_ENDPOINT_URL_S3: `http://127.0.0.1:${(s3.address() as AddressInfo).port}`,
+  AWS_REGION: 'eu-west-1',
+  AWS_ACCESS_KEY_ID: 'pretend',
+  AWS_SECRET_ACCESS_KEY: 'pretend',
 });
 delete process.env.SETTINGS_PATH;
 
@@ -90,8 +110,13 @@ try {
     run('payments', 'calendar'),
   );
   await show('Every 6 hours: bills', 'billing', () => run('billing'));
+  await show('Every night: a complete copy of the database', true, async () => {
+    await run('backup');
+    return gunzipSync(upload).toString().trimEnd().split('\n').at(-1)!.startsWith('{"end"');
+  });
 } finally {
   console.log(problems ? `\n${problems} went wrong` : '\nEverything works as it would on Lambda.');
+  s3.close();
   await database.stop();
 }
 process.exit(problems ? 1 : 0); // connections stay open on purpose, as on Lambda
