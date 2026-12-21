@@ -64,7 +64,6 @@ export function toRepairView(repair: RepairDocument, forStaff: boolean) {
     unitId: repair.unitId?.toString() ?? null,
     title: repair.title,
     description: repair.description,
-    images: repair.images.map((image) => ({ key: image.key, caption: image.caption ?? null })),
     status: repair.status,
     reportedBy: repair.reportedByName,
     createdAt: repair.createdAt,
