@@ -12,6 +12,7 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 | `lambda.tf` | the two functions, their logs and the web address |
 | `cloudfront.tf` | the public https address for the web app and the API |
 | `viewer-request.js` | a small function that runs inside CloudFront |
+| `github.tf` | the login for GitHub's automatic updates |
 | `scheduler.tf` | when the jobs run |
 | `photos.tf` | the private bucket for photos |
 | `backups.tf` | the private bucket for the copies of the database |
@@ -28,7 +29,7 @@ The files in [`infra/`](../../infra) say what should exist on AWS. Terraform com
 2. Sign in as an IAM user, not as root. Do not create access keys.
 
 ```bash
-npm run build:lambda              # the code that Terraform uploads
+npm run build:lambda              # the code that Terraform uploads when it creates the functions
 aws login --profile myrentflow
 cd infra
 terraform init
