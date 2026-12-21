@@ -3,9 +3,10 @@ import { Link } from 'react-router';
 import type { Bills, MyHome } from '../api/types';
 import { ButtonLink } from '../components/button';
 import { Card, Figure, PageTitle } from '../components/card';
+import { FirstPaymentLines } from '../components/first-payment';
 import { Alert, ErrorMessage, Loading } from '../components/feedback';
 import { Photos } from '../components/photos';
-import { formatDay, formatMoney, isTenant } from '../lib/format';
+import { dayOfMonth, formatDay, formatMoney, isTenant } from '../lib/format';
 import { useWorkspace, useWorkspaceQuery } from '../session/workspace';
 import { Invitations } from './invitations';
 import { StaffHome } from './staff/staff-home';
@@ -30,7 +31,7 @@ function TenantHome() {
   if (home.isPending) return <Loading />;
   if (home.isError) return <ErrorMessage error={home.error} retry={() => void home.refetch()} />;
 
-  const { tenancy, property, unit, images } = home.data;
+  const { tenancy, property, unit, images, firstPayment } = home.data;
   const place = `${property.name ?? 'your home'}, ${unit.doorNumber ?? ''}`;
   return (
     <>
@@ -50,6 +51,23 @@ function TenantHome() {
           </Link>
         </Alert>
       )}
+      {firstPayment && (
+        <Card title="Your first payment">
+          <p className="mb-2 text-muted">
+            Welcome! This is what you pay to move in: the deposit, your first month and any one-off
+            fees.
+          </p>
+          <FirstPaymentLines {...firstPayment} />
+          {firstPayment.owed < firstPayment.total && (
+            <p className="mt-2 font-medium">Still to pay: {formatMoney(firstPayment.owed)}</p>
+          )}
+          {livesHere && (
+            <div className="mt-4">
+              <ButtonLink to="/pay">Pay now</ButtonLink>
+            </div>
+          )}
+        </Card>
+      )}
       <Card title={place}>
         {property.location && (
           <p className="text-muted">
@@ -57,6 +75,11 @@ function TenantHome() {
           </p>
         )}
         <p className="text-muted">Tenant since {formatDay(tenancy.startDate)}</p>
+        {home.data.rentDueDay && livesHere && (
+          <p className="text-muted">
+            Rent is due on the {dayOfMonth(home.data.rentDueDay)} of every month
+          </p>
+        )}
         {images.length > 0 && (
           <div className="mt-4">
             <Photos photos={images} />
