@@ -5,6 +5,11 @@ output "web_bucket" {
   value       = aws_s3_bucket.web.bucket
 }
 
+output "backup_bucket" {
+  description = "The name of the bucket for the copies of the database."
+  value       = aws_s3_bucket.backups.bucket
+}
+
 output "state_bucket" {
   description = "The name of the bucket for Terraform's state."
   value       = aws_s3_bucket.state.bucket
