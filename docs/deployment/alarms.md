@@ -5,7 +5,7 @@ AWS sends an email when something fails, and another one when it is fine again. 
 | Alarm | Goes off when |
 | --- | --- |
 | `myrentflow-api-errors` | a request failed on our side: a crash, a database that does not answer, an email that Gmail refused, or a payment confirmation that does not fit |
-| `myrentflow-jobs-errors` | bills, payment checks, reminders or move-outs failed |
+| `myrentflow-jobs-errors` | bills, payment checks, reminders, move-outs or the nightly backup failed |
 | `myrentflow-jobs-silent` | no job has run for 15 minutes |
 
 A mistake by a visitor, such as a wrong password, is not an error and sends nothing.
@@ -17,7 +17,7 @@ A mistake by a visitor, such as a wrong password, is not an error and sends noth
 3. Search for `{ $.level >= 50 }`. `msg` says what failed, `err.message` why.
 4. If nothing is found, the function crashed before it could write. Search for `"Task timed out"` or `"Runtime"`, with the quotation marks.
 
-Jobs repair themselves: the next round does what the last one missed. One email followed by an "OK" needs no action.
+Jobs repair themselves: the next round does what the last one missed. Only the backup has to wait until the next night, so [make a copy by hand](backups.md#make-a-copy-now). One email followed by an "OK" needs no action.
 
 ## Who gets the emails
 
