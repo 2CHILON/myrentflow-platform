@@ -29,6 +29,8 @@ const repair = {
   createdAt: '2027-01-03T10:00:00.000Z',
   resolution: null,
   closedAt: null,
+  images: [],
+  mayAddPhotos: true,
   comments: [],
   costs: { estimated: 2500, approved: 0, approvedBy: null, needsApproval: true, final: null },
 };
@@ -72,7 +74,7 @@ beforeEach(() => {
   as('landlord');
   Object.assign(routes, {
     'GET /properties': {
-      properties: [{ id: 'h1', name: 'Sunrise', location: { city: 'Nairobi' } }],
+      properties: [{ id: 'h1', name: 'Sunrise', location: { city: 'Nairobi' }, images: [] }],
     },
     'GET /properties/h1/units': {
       units: [
@@ -319,8 +321,8 @@ describe('staff', () => {
     routes['GET /staff'] = { staff: [carol, mary] };
     routes['GET /properties'] = {
       properties: [
-        { id: 'h1', name: 'Sunrise', location: { city: 'Nairobi' } },
-        { id: 'h2', name: 'Palm Court', location: { city: 'Mombasa' } },
+        { id: 'h1', name: 'Sunrise', location: { city: 'Nairobi' }, images: [] },
+        { id: 'h2', name: 'Palm Court', location: { city: 'Mombasa' }, images: [] },
       ],
     };
   });
