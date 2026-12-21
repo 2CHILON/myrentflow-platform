@@ -30,6 +30,7 @@ const sunrise = {
   utilities: { waterRate: 150, electricityRate: 25.5, garbageFee: 300 },
   rentDueDay: 5,
   noticeDays: 30,
+  images: [],
 };
 const tom = {
   id: 't1',

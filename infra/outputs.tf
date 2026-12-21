@@ -10,6 +10,11 @@ output "backup_bucket" {
   value       = aws_s3_bucket.backups.bucket
 }
 
+output "photo_bucket" {
+  description = "The name of the bucket for photos."
+  value       = aws_s3_bucket.photos.bucket
+}
+
 output "state_bucket" {
   description = "The name of the bucket for Terraform's state."
   value       = aws_s3_bucket.state.bucket

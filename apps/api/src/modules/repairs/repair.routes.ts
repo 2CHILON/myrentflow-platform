@@ -4,6 +4,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { currentScope, requirePermission } from '../../middleware/authorize.js';
 import { messageLimiter } from '../../middleware/rate-limit.js';
 import { pathParam, validateBody } from '../../middleware/validate.js';
+import { keepPhotoSchema } from '../photos/photos.js';
 import {
   approveSchema,
   closeSchema,
@@ -87,5 +88,36 @@ repairRouter.post(
   async (req, res) => {
     const id = pathParam(req, 'repairId');
     res.json({ repair: await service.closeRepair(currentScope(req), id, req.body) });
+  },
+);
+
+// Photos: first ask for an upload, then send the photo to S3, then keep it.
+repairRouter.post(
+  '/:repairId/photos/uploads',
+  messageLimiter,
+  requirePermission('repair:read'),
+  async (req, res) => {
+    const id = pathParam(req, 'repairId');
+    res.status(201).json(await service.startRepairUpload(currentScope(req), id));
+  },
+);
+
+repairRouter.post(
+  '/:repairId/photos',
+  requirePermission('repair:read'),
+  validateBody(keepPhotoSchema),
+  async (req, res) => {
+    const id = pathParam(req, 'repairId');
+    res.status(201).json({ photo: await service.keepRepairPhoto(currentScope(req), id, req.body) });
+  },
+);
+
+repairRouter.delete(
+  '/:repairId/photos/:photoId',
+  requirePermission('repair:read'),
+  async (req, res) => {
+    const [id, photoId] = [pathParam(req, 'repairId'), pathParam(req, 'photoId')];
+    await service.deleteRepairPhoto(currentScope(req), id, photoId);
+    res.status(204).end();
   },
 );

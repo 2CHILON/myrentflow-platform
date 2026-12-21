@@ -40,7 +40,7 @@ Every job can run twice, or at the same time as another copy, without doing anyt
 
 ## Settings
 
-[`infra/lambda.tf`](../../infra/lambda.tf) sets `NODE_ENV`, `SETTINGS_PATH`, `API_BASE_PATH` and `BACKUP_BUCKET` on the functions themselves. Secrets never go there, because everyone who can open the Lambda console can read them.
+[`infra/lambda.tf`](../../infra/lambda.tf) sets `NODE_ENV`, `SETTINGS_PATH`, `API_BASE_PATH`, `BACKUP_BUCKET` and `PHOTO_BUCKET` on the functions themselves. Secrets never go there, because everyone who can open the Lambda console can read them.
 
 Secrets are encrypted (`SecureString`) in Parameter Store under `/myrentflow/production/`:
 

@@ -1,17 +1,19 @@
-import { hasPermission } from '@myrentflow/shared';
+import { hasPermission, PHOTO_LIMITS } from '@myrentflow/shared';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { api } from '../api/client';
-import type { Repair, RepairWithComments } from '../api/types';
+import type { Photo, Repair, RepairWithComments } from '../api/types';
 import { Badge, type Tone } from '../components/badge';
 import { ButtonLink } from '../components/button';
 import { Card, PageTitle } from '../components/card';
 import { Alert, ErrorMessage, Loading } from '../components/feedback';
 import { Field, Form, TextArea } from '../components/form';
+import { Photos } from '../components/photos';
 import { PropertySelect, UnitSelect, usePropertyChoice } from '../components/place-fields';
 import { LinkRow, Rows } from '../components/rows';
 import { Place } from '../components/who';
 import { formatMoment, isTenant } from '../lib/format';
+import { PHOTO_TYPES, uploadPhoto } from '../lib/photos';
 import { useWorkspace, useWorkspaceQuery } from '../session/workspace';
 import { RepairWork } from './staff/repair-work';
 
@@ -81,6 +83,7 @@ function RepairList({ title, repairs }: { title: string; repairs: Repair[] }) {
 export function NewRepairPage() {
   const navigate = useNavigate();
   const { current } = useWorkspace();
+  const [files, setFiles] = useState<File[]>([]);
   return (
     <>
       <PageTitle>Report a repair</PageTitle>
@@ -94,7 +97,14 @@ export function NewRepairPage() {
               method: 'POST',
               body: { title, description, ...place },
             });
-            await navigate(`/repairs/${repair.id}`, { replace: true });
+            // The repair exists now. A photo that fails can be added on the repair's page.
+            const failed = [];
+            for (const file of files)
+              await uploadPhoto(`/repairs/${repair.id}`, file).catch(() => failed.push(file));
+            await navigate(`/repairs/${repair.id}`, {
+              replace: true,
+              state: failed.length > 0 ? { photosFailed: failed.length } : undefined,
+            });
           }}
         >
           {!isTenant(current?.role) && <WhereFields />}
@@ -113,6 +123,7 @@ export function NewRepairPage() {
             maxLength={2000}
             required
           />
+          <PhotoChoice files={files} onChange={setFiles} />
         </Form>
       </Card>
     </>
@@ -129,9 +140,35 @@ function WhereFields() {
   );
 }
 
+/** Photos to send with a new repair. They are sent once the repair exists. */
+function PhotoChoice({ files, onChange }: { files: File[]; onChange: (files: File[]) => void }) {
+  return (
+    <div>
+      <label className="mb-1 block font-medium">
+        Photos (up to {PHOTO_LIMITS.repair}, optional)
+        <input
+          type="file"
+          accept={PHOTO_TYPES}
+          multiple
+          className="mt-1 block w-full text-base"
+          onChange={(event) =>
+            onChange([...(event.target.files ?? [])].slice(0, PHOTO_LIMITS.repair))
+          }
+        />
+      </label>
+      {files.length > 0 && (
+        <p className="text-sm text-muted">
+          {files.length} {files.length === 1 ? 'photo' : 'photos'} chosen
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function RepairPage() {
   const { repairId } = useParams();
   const { current } = useWorkspace();
+  const { state } = useLocation() as { state: { photosFailed?: number } | null };
   const [sent, setSent] = useState(0);
   const query = useWorkspaceQuery<{ repair: RepairWithComments }>(`/repairs/${repairId}`);
   if (query.isPending) return <Loading />;
@@ -163,6 +200,27 @@ export function RepairPage() {
           </p>
         )}
       </Card>
+      {(repair.images.length > 0 || (repair.mayAddPhotos && status !== 'closed')) && (
+        <Card title="Photos">
+          {state?.photosFailed && (
+            <div className="mb-3">
+              <Alert tone="warn">
+                The repair was sent, but {state.photosFailed} photo(s) were not. Add them here.
+              </Alert>
+            </div>
+          )}
+          <Photos
+            photos={repair.images}
+            {...(repair.mayAddPhotos &&
+              status !== 'closed' && {
+                place: `/repairs/${repair.id}`,
+                limit: PHOTO_LIMITS.repair,
+                mayDelete: (photo: Photo) => photo.yours || costs !== undefined,
+              })}
+            onChange={() => query.refetch()}
+          />
+        </Card>
+      )}
       {costs && <RepairWork repair={repair} costs={costs} />}
       <Card title="Messages">
         {comments.length === 0 && <p className="text-muted">No messages yet.</p>}

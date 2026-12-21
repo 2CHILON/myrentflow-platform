@@ -1,7 +1,16 @@
+import { PHOTO_LIMITS } from '@myrentflow/shared';
 import mongoose from 'mongoose';
 import { AppError } from '../../errors/app-error.js';
 import { isDuplicateKey } from '../../lib/duplicate-key.js';
+import { photoStore } from '../../lib/photo-store.js';
 import type { Scope } from '../access/scope.js';
+import {
+  hasRoom,
+  keepPhoto,
+  photoViews,
+  refuseWhenFull,
+  type KeepPhotoInput,
+} from '../photos/photos.js';
 import { scopedRepository } from '../access/scoped-repository.js';
 import { generateDoorNumbers } from './door-numbers.js';
 import { PropertyModel, type PropertyDocument } from './property.model.js';
@@ -19,7 +28,7 @@ const units = (scope: Scope) => scopedRepository(UnitModel, scope, { property: '
 const doorNumberTaken = () =>
   AppError.conflict('Another unit in this property already has that door number');
 
-export function toPropertyView(property: PropertyDocument) {
+export async function toPropertyView(property: PropertyDocument, userId?: string) {
   return {
     id: property.id as string,
     name: property.name,
@@ -29,7 +38,7 @@ export function toPropertyView(property: PropertyDocument) {
     rentDueDay: property.rentDueDay,
     noticeDays: property.noticeDays,
     utilities: property.utilities,
-    images: property.images.map((image) => ({ key: image.key, caption: image.caption ?? null })),
+    images: await photoViews(property.images, userId),
   };
 }
 
@@ -153,4 +162,31 @@ export async function deleteUnit(scope: Scope, unitId: string) {
     throw AppError.conflict('Only a vacant unit can be removed');
   }
   await units(scope).deleteOne({ _id: unit._id });
+}
+
+// --- Photos ---
+
+const limit = PHOTO_LIMITS.property;
+
+export async function startPropertyUpload(scope: Scope, propertyId: string) {
+  const property = await getProperty(scope, propertyId);
+  refuseWhenFull(property.images, limit);
+  return photoStore.uploadForm();
+}
+
+export async function keepPropertyPhoto(scope: Scope, propertyId: string, input: KeepPhotoInput) {
+  const property = await getProperty(scope, propertyId);
+  refuseWhenFull(property.images, limit);
+  const owner = { organizationId: scope.organizationId, userId: scope.userId, limit };
+  return keepPhoto(input, owner, (photo) =>
+    PropertyModel.updateOne({ _id: property._id, ...hasRoom(limit) }, { $push: { images: photo } }),
+  );
+}
+
+export async function deletePropertyPhoto(scope: Scope, propertyId: string, photoId: string) {
+  const property = await getProperty(scope, propertyId);
+  const photo = property.images.find(({ _id }) => _id.toString() === photoId);
+  if (!photo) throw AppError.notFound();
+  await PropertyModel.updateOne({ _id: property._id }, { $pull: { images: { _id: photo._id } } });
+  await photoStore.remove(photo.key);
 }

@@ -126,6 +126,14 @@ Adds a unit that was not generated (a penthouse, a shop):
 
 **204** for a vacant unit; **409** if it is occupied or under notice.
 
-## Images
+## Photos
 
-Properties have image slots (`images: [{ key, caption }]`). Uploading to Amazon S3 is added in the `aws-infra` branch.
+A property has up to 20 photos. Staff with `property:upload_media` add and delete them; staff and the property's current tenants see them (in `images` here, and in `GET /me/home`). Former tenants do not. How uploads work: [photos](../deployment/photos.md).
+
+| Endpoint | Permission | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /properties/:id/photos/uploads` | `property:upload_media` | | **201** `{ uploadId, url, fields }`: send the photo to `url` as a form with `fields`, the file last |
+| `POST /properties/:id/photos` | `property:upload_media` | `{ uploadId, caption? }` | **201** `{ photo }`; **400** if the photo did not arrive; **409** when 20 are there |
+| `DELETE /properties/:id/photos/:photoId` | `property:upload_media` | | **204** |
+
+A photo looks like `{ id, url, caption, yours }`. `url` works for at least an hour; `yours` is true for the person who added it. Without a photo bucket (on your own computer) `uploads` answers **503**.

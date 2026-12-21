@@ -34,7 +34,7 @@ const utilitiesSchema = new Schema(
   { _id: false },
 );
 
-/** An image slot. Uploading to S3 is added in the aws-infra branch. */
+/** A photo. `key` says where it is in the photo bucket; see lib/photo-store.ts. */
 export const imageSchema = new Schema(
   {
     key: { type: String, required: true }, // S3 object key

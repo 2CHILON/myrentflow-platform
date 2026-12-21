@@ -17,6 +17,7 @@ const home: MyHome = {
   tenancy: { status: 'active', startDate: '2024-06-01', moveOutDate: null, vacatedAt: null },
   property: { name: 'Palm Court', location: null, noticeDays: 30, rentDueDay: 5 },
   unit: { doorNumber: '101' },
+  images: [],
 };
 const charge = (period: string, over: Partial<Charge> = {}): Charge => ({
   id: period,

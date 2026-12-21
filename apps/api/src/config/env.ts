@@ -37,6 +37,8 @@ const envSchema = z
     ORIGIN_SECRET: optional(z.string().min(32, 'must be at least 32 characters')),
     /** Lambda only: the private S3 bucket for the nightly copies of the database. */
     BACKUP_BUCKET: optional(z.string()),
+    /** The private S3 bucket for photos. Without it, photos are switched off. */
+    PHOTO_BUCKET: optional(z.string()),
     /** Signs access tokens. Long and random; generate one with the command in docs/guides/local-setup.md. */
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
     ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(15),

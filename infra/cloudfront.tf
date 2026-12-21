@@ -109,13 +109,15 @@ resource "aws_cloudfront_response_headers_policy" "web" {
   name = "myrentflow-web"
 
   security_headers_config {
-    # Only our own scripts run, and the app only talks to our own API. So a script
-    # that someone smuggles into a page can neither start nor send anything away.
+    # Only our own scripts run, and the app only talks to our own API and the
+    # photo bucket. So a script that someone smuggles into a page can neither
+    # start nor send anything away.
     content_security_policy {
       content_security_policy = join("; ", [
         "default-src 'self'",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob: ${local.photo_host}",
+        "connect-src 'self' ${local.photo_host}",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
