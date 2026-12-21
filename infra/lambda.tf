@@ -39,6 +39,7 @@ resource "aws_lambda_function" "this" {
       NODE_ENV      = "production"
       API_BASE_PATH = "/api"
       SETTINGS_PATH = local.settings_path # the passwords stay there, see settings.tf
+      BACKUP_BUCKET = aws_s3_bucket.backups.bucket
     }
   }
 
