@@ -44,6 +44,8 @@ const repair = {
   createdAt: '2027-01-03T10:00:00.000Z',
   resolution: null,
   closedAt: null,
+  images: [],
+  mayAddPhotos: true,
 };
 const moveOut = {
   id: 'o1',
