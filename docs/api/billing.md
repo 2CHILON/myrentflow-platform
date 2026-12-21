@@ -24,7 +24,7 @@ Anything out of reach answers **404**.
 }
 ```
 
-`credit` is money paid ahead; the next bills use it automatically. `awaitingConfirmation` is what the tenant [reported as paid](payments.md#paying-without-a-prompt) and staff have not confirmed; it is still part of `owed`. `type` is `deposit`, `rent`, `service`, `water`, `electricity` or `garbage`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first. For water and electricity, `meter` shows how the amount was worked out: `{ "previous": 100, "current": 112.5, "usage": 12.5, "rate": 150 }`.
+`credit` is money paid ahead; the next bills use it automatically. `awaitingConfirmation` is what the tenant [reported as paid](payments.md#paying-without-a-prompt) and staff have not confirmed; it is still part of `owed`. `type` is `deposit`, `rent`, `service`, `water`, `electricity`, `garbage` or `fees`. `status` is `unpaid`, `partly_paid` or `paid`. A bill is `overdue` once its whole due day has passed with money still owed. Newest month first. For water and electricity, `meter` shows how the amount was worked out: `{ "previous": 100, "current": 112.5, "usage": 12.5, "rate": 150 }`. For one-off fees, `items` lists them: `[{ "label": "Key fee", "amount": 1000 }]`.
 
 ### `GET /balances`
 
@@ -44,17 +44,44 @@ Tenancies that owe nothing are left out.
 
 | Situation | Bills |
 | --- | --- |
-| Tenant accepts an invitation | deposit, plus rent, service charge and garbage fee for the **days left** in the first month (moving in on 20 January pays 12/31), due on the move-in day |
-| Each new month | full rent, service charge and garbage fee, due on the property's `rentDueDay` |
+| Tenant accepts an invitation | the **first payment**: deposit, a **full** month's rent, service charge and garbage fee, and any one-off fees, all due on the move-in day |
+| Each new month | rent, service charge and garbage fee, due on the tenant's own day |
 | The month of the [move-out](move-outs.md) | the last one, billed in full |
 | Tenant already lived there (start date before the month they accept) | a full current month; no older rent and no deposit, because those were settled before MyRentFlow |
-| A water or electricity meter is read | the units used, see [meters](meters.md#how-a-reading-becomes-a-bill) |
+| A water or electricity meter is read | the units used, due on the tenant's next due day, see [meters](meters.md#how-a-reading-becomes-a-bill) |
 | Amount is 0 | no bill |
 | Tenancy has ended | no new bills |
 
 Rent, deposit and service charge are copied from the tenancy's agreed terms when the bill is made, utility prices from the property. Changing a price affects the next bill and never rewrites an old one. Months and days are in UTC.
 
-`rentDueDay` (1 to 28, default 5) is set with `POST /properties` or `PATCH /properties/:id`. It stops at 28 so that every month has that day.
+### The tenant's own due day
+
+Each tenant pays on their own day of the month, `terms.rentDueDay`. It is set on the [invitation](invitations.md#post-invitationstenants) and starts as the move-in day: moving in on 20 January, the first payment is due on 20 January and rent on 20 February, 20 March and so on. Every bill covers a whole month, so nobody pays for days they did not live there. A move-in on the 29th, 30th or 31st makes the 28th the due day, because every month has a 28th. The landlord may choose another day, for example the 5th for everyone, and can change it later with [`PATCH /tenancies/:id/terms`](invitations.md#advertised-rent-and-agreed-rent).
+
+Tenancies made before tenants had their own day have no `rentDueDay` and follow the property's (1 to 28, default 5, set with `POST /properties` or `PATCH /properties/:id`).
+
+### The first payment
+
+What a tenant pays to move in is shown twice, so nobody is surprised:
+
+- **before accepting**, as `firstPayment` on each invitation in `GET /me/invitations`;
+- **after accepting**, as `firstPayment` in `GET /me/home`, until it is paid.
+
+```json
+{
+  "dueDate": "2027-01-20T00:00:00.000Z",
+  "lines": [
+    { "type": "deposit", "amount": 20000, "amountPaid": 0, "items": null },
+    { "type": "rent", "amount": 20000, "amountPaid": 0, "items": null },
+    { "type": "service", "amount": 500, "amountPaid": 0, "items": null },
+    { "type": "fees", "amount": 1000, "amountPaid": 0, "items": [{ "label": "Key fee", "amount": 1000 }] }
+  ],
+  "total": 41500,
+  "owed": 41500
+}
+```
+
+`amountPaid` and `owed` are only in `GET /me/home`. It is `null` once everything is paid, and for a tenant who already lived there, who has no first payment.
 
 ## The billing schedule
 
