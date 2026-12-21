@@ -38,7 +38,7 @@ try {
   for (const name of ['myrentflow-api', 'myrentflow-jobs']) {
     console.log(`Updating ${name}…`);
     aws('lambda', 'update-function-code', '--function-name', name, '--zip-file', `fileb://${zip}`);
-    aws('lambda', 'wait', 'function-updated-v2', '--function-name', name);
+    aws('lambda', 'wait', 'function-updated', '--function-name', name);
   }
 
   console.log('Creating the indexes…');
