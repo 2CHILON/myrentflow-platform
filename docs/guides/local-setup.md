@@ -129,6 +129,7 @@ Run these from the repository root:
 | `npm run email:try -- you@example.com` | Send a test email through Gmail |
 | `npm run build:lambda` | Pack the API for AWS Lambda |
 | `npm run deploy:web` | Build the web app and put it online |
+| `npm run backup:restore` | Try the newest backup in a throw-away database |
 | `npm run lambda:try` | Pack the API and run it the way AWS Lambda does |
 | `npm run lint` | Check code for common mistakes (ESLint) |
 | `npm run format` | Format code (Prettier) |
