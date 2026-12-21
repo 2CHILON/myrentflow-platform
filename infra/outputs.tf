@@ -34,3 +34,8 @@ output "app_url" {
   description = "Where everyone opens MyRentFlow."
   value       = local.app_url
 }
+
+output "dashboard_url" {
+  description = "The page of charts in CloudWatch: speed, requests and problems."
+  value       = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards/dashboard/${aws_cloudwatch_dashboard.app.dashboard_name}"
+}
