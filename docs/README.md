@@ -1,6 +1,6 @@
 # MyRentFlow documentation
 
-This folder is the single source of truth for how MyRentFlow works and why it was built this way. The root [README](../README.md) is generated from it at the end of the project.
+This folder is the single source of truth for how MyRentFlow works and why it was built this way. The root [README](../README.md) gives the short version and links here.
 
 | Section | Contents | Status |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ This folder is the single source of truth for how MyRentFlow works and why it wa
 | `api/` | Endpoint reference: [auth](api/auth.md), [own account](api/account.md), [properties](api/properties.md), [invitations and tenancies](api/invitations.md), [staff](api/staff.md), [stats](api/stats.md), [billing](api/billing.md), [payments](api/payments.md), [payment accounts](api/payment-accounts.md), [meters](api/meters.md), [repairs](api/repairs.md), [moving out](api/move-outs.md), [notifications](api/notifications.md), [calendar](api/calendar.md), [reports](api/reports.md) | Started |
 | `guides/` | [Local setup](guides/local-setup.md); contributing and testing to follow | Started |
 | `deployment/` | [Terraform](deployment/terraform.md), [the API on Lambda](deployment/lambda.md), [CloudFront](deployment/cloudfront.md), [alarms](deployment/alarms.md), [backups](deployment/backups.md), [photos](deployment/photos.md), [automatic updates](deployment/github.md); cost budget to follow | Started |
-| `assets/` | Diagrams and screenshots | Collected as we go |
+| `assets/` | Screenshots used in the root README, taken from the demo | Done |
 
 Diagrams are written in [Mermaid](https://mermaid.js.org/), a text format that GitHub renders as images, so they live in git and are reviewed like code.
 
