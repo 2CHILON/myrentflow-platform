@@ -1,8 +1,16 @@
-import { hasPermission } from '@myrentflow/shared';
+import { hasPermission, PHOTO_LIMITS } from '@myrentflow/shared';
 import type { UpdateQuery } from 'mongoose';
 import { AppError } from '../../errors/app-error.js';
+import { photoStore } from '../../lib/photo-store.js';
 import type { Scope } from '../access/scope.js';
 import { scopedRepository } from '../access/scoped-repository.js';
+import {
+  hasRoom,
+  keepPhoto,
+  photoViews,
+  refuseWhenFull,
+  type KeepPhotoInput,
+} from '../photos/photos.js';
 import { PropertyModel } from '../properties/property.model.js';
 import { UnitModel } from '../properties/unit.model.js';
 import { TenancyModel } from '../tenancies/tenancy.model.js';
@@ -22,8 +30,18 @@ const fields = { property: 'propertyId', tenancy: 'tenancyId' };
 const repairs = (scope: Scope) => scopedRepository(RepairModel, scope, fields);
 const comments = (scope: Scope) => scopedRepository(RepairCommentModel, scope, fields);
 
-const view = (scope: Scope, repair: RepairDocument) =>
-  toRepairView(repair, scope.tenancyId === undefined);
+const isStaff = (scope: Scope) => hasPermission(scope.role, 'repair:update');
+
+/** Staff, and the tenant who reported it. The limits are checked when adding. */
+const mayAddPhoto = (scope: Scope, repair: RepairDocument) =>
+  isStaff(scope) ||
+  (repair.reportedBy.equals(scope.userId) && hasPermission(scope.role, 'repair:create'));
+
+const view = async (scope: Scope, repair: RepairDocument) => ({
+  ...toRepairView(repair, scope.tenancyId === undefined),
+  images: await photoViews(repair.images, scope.userId),
+  mayAddPhotos: mayAddPhoto(scope, repair),
+});
 
 /** A deleted repair answers 404, as if it never existed. */
 async function getVisible(scope: Scope, repairId: string) {
@@ -110,13 +128,13 @@ export async function listRepairs(scope: Scope, { propertyId, status }: ListRepa
     })
     .sort({ createdAt: -1 })
     .limit(200);
-  return list.map((repair) => view(scope, repair));
+  return Promise.all(list.map((repair) => view(scope, repair)));
 }
 
 export async function getRepair(scope: Scope, repairId: string) {
   const repair = await getVisible(scope, repairId);
   const thread = await comments(scope).find({ repairId: repair._id }).sort({ createdAt: 1 });
-  return { ...view(scope, repair), comments: thread.map(toCommentView) };
+  return { ...(await view(scope, repair)), comments: thread.map(toCommentView) };
 }
 
 export async function addComment(scope: Scope, repairId: string, body: string) {
@@ -221,4 +239,43 @@ export async function closeRepair(scope: Scope, repairId: string, input: CloseRe
 export async function deleteRepair(scope: Scope, repairId: string) {
   const repair = await getVisible(scope, repairId);
   await change(repair, { deletedAt: new Date(), deletedBy: scope.userId });
+}
+
+// --- Photos ---
+
+/** Staff, and the tenant who reported it, while it is not closed. */
+async function getForNewPhoto(scope: Scope, repairId: string) {
+  const repair = await getVisible(scope, repairId);
+  if (!mayAddPhoto(scope, repair)) throw AppError.forbidden();
+  refuseClosed(repair);
+  refuseWhenFull(repair.images, photoLimit);
+  return repair;
+}
+
+const photoLimit = PHOTO_LIMITS.repair;
+
+export async function startRepairUpload(scope: Scope, repairId: string) {
+  await getForNewPhoto(scope, repairId);
+  return photoStore.uploadForm();
+}
+
+export async function keepRepairPhoto(scope: Scope, repairId: string, input: KeepPhotoInput) {
+  const repair = await getForNewPhoto(scope, repairId);
+  const owner = { organizationId: scope.organizationId, userId: scope.userId, limit: photoLimit };
+  return keepPhoto(input, owner, (photo) =>
+    RepairModel.updateOne(
+      { _id: repair._id, deletedAt: null, status: { $ne: 'closed' }, ...hasRoom(photoLimit) },
+      { $push: { images: photo } },
+    ),
+  );
+}
+
+/** Staff, or whoever added the photo. */
+export async function deleteRepairPhoto(scope: Scope, repairId: string, photoId: string) {
+  const repair = await getVisible(scope, repairId);
+  const photo = repair.images.find(({ _id }) => _id.toString() === photoId);
+  if (!photo) throw AppError.notFound();
+  if (!isStaff(scope) && !photo.uploadedBy?.equals(scope.userId)) throw AppError.forbidden();
+  await RepairModel.updateOne({ _id: repair._id }, { $pull: { images: { _id: photo._id } } });
+  await photoStore.remove(photo.key);
 }
