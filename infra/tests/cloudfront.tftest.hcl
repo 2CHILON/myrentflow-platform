@@ -31,6 +31,11 @@ run "the_public_address_is_safe" {
   }
 
   assert {
+    condition     = strcontains(aws_cloudfront_response_headers_policy.web.security_headers_config[0].content_security_policy[0].content_security_policy, "connect-src 'self' https://")
+    error_message = "Without the photo bucket in connect-src, browsers refuse every upload."
+  }
+
+  assert {
     condition     = jsondecode(aws_s3_bucket_policy.web.policy).Statement[0].Condition.StringEquals["AWS:SourceArn"] == aws_cloudfront_distribution.app.arn
     error_message = "Only our own CloudFront address may read the web bucket."
   }
