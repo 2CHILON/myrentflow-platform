@@ -22,6 +22,15 @@ export interface MyInvitation {
   terms: { rentAmount: number; depositAmount: number; serviceCharge: number } | null;
 }
 
+/** A photo of a property or a repair. The link works for at least an hour. */
+export interface Photo {
+  id: string;
+  url: string | null;
+  caption: string | null;
+  /** True when the person asking added it. */
+  yours: boolean;
+}
+
 export interface MyHome {
   tenancy: {
     status: 'active' | 'notice_given' | 'vacated' | 'closed';
@@ -36,6 +45,8 @@ export interface MyHome {
     rentDueDay: number | null;
   };
   unit: { doorNumber: string | null };
+  /** Empty for former tenants. */
+  images: Photo[];
 }
 
 export interface Occupancy {
@@ -71,6 +82,7 @@ export interface Property {
   utilities: { waterRate: number; electricityRate: number; garbageFee: number };
   rentDueDay: number;
   noticeDays: number;
+  images: Photo[];
 }
 
 /** An invitation as the sender sees it. */
@@ -353,6 +365,9 @@ export interface Repair {
   createdAt: string;
   resolution: string | null;
   closedAt: string | null;
+  images: Photo[];
+  /** Staff, and the tenant who reported it. */
+  mayAddPhotos: boolean;
   /** Only sent to staff. */
   costs?: {
     estimated: number | null;
