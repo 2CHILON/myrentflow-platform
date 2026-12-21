@@ -134,6 +134,15 @@ describe('property photos', () => {
     const starts = await Promise.all(
       [1, 2].map(() => call(home.manager, 'post', `${sunrise()}/photos/uploads`)),
     );
+    // Both see room for one more: the bucket answers only once both are waiting for it.
+    let arrive!: () => void;
+    const bothWaiting = new Promise<void>((resolve) => (arrive = resolve));
+    let waiting = 0;
+    vi.mocked(photoStore.keep).mockImplementation(async (uploadId, organizationId) => {
+      if (++waiting === 2) arrive();
+      await bothWaiting;
+      return `photos/${organizationId}/${uploadId}.jpg`;
+    });
     const keeps = await Promise.all(
       starts.map((start) =>
         call(home.manager, 'post', `${sunrise()}/photos`).send({ uploadId: start.body.uploadId }),
